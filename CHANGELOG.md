@@ -14,6 +14,7 @@ All notable changes to pzz-link are documented here. Format follows [Keep a Chan
 - Tests for the public read-only tool allowlist, no-token access, query-only database, write-tool rejection, disabled private MCP writer behavior and `db:init`.
 - [ADR 0007](docs/adr/0007-public-and-private-mcp.md) recording the split-surface decision.
 - Database engine research note [docs/research/sqlite-engines.md](docs/research/sqlite-engines.md): SQLite vs Turso Database/libSQL comparison and local performance baseline (no engine change).
+- ORM and Rocicorp audit [docs/research/orm-and-rocicorp-audit.md](docs/research/orm-and-rocicorp-audit.md): Drizzle vs Prisma performance/fit on Bun + SQLite, and review of Rocicorp Zero/Replicache/zero-sqlite3 (no ORM or sync engine added).
 
 ### Changed
 
