@@ -291,17 +291,26 @@ button {
 .main {
   flex: 1;
   min-width: 0;
-  padding: 44px 40px 80px;
+  padding: 44px clamp(18px, 3vw, 40px) 80px;
 }
 
 .main:focus {
   outline: none;
 }
 
+/* List pages use all width available beside the sidebar and align their
+   header, rows and pagination to the same edges. Detail pages keep a
+   readable measure for long prose and the preview image. */
 .main > * {
+  width: 100%;
+  max-width: none;
+  margin-right: 0;
+  margin-left: 0;
+}
+
+.main > .detail {
   max-width: var(--content-w);
-  margin-right: auto;
-  margin-left: auto;
+  margin-inline: auto;
 }
 
 .scrim {
@@ -528,6 +537,7 @@ details[open] > .tag-summary::before {
 }
 
 .search-btn {
+  flex-shrink: 0;
   padding: 10px 16px;
   color: var(--heading);
   font-family: var(--font-sans);
@@ -630,12 +640,14 @@ details[open] > .tag-summary::before {
 }
 
 .item-title {
+  min-width: 0;
   color: var(--heading);
   font-family: var(--font-sans);
   font-size: var(--text-item);
   font-weight: 500;
   letter-spacing: -0.005em;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .item-date {
@@ -657,10 +669,12 @@ details[open] > .tag-summary::before {
 }
 
 .item-host {
+  min-width: 0;
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: var(--text-meta);
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .tag-chip {
@@ -969,6 +983,35 @@ details[open] > .tag-summary::before {
 
   .detail-title {
     letter-spacing: -0.015em;
+  }
+}
+
+@media (max-width: 520px) {
+  .main {
+    padding: 24px 14px 56px;
+  }
+
+  .page-head {
+    margin-bottom: 22px;
+  }
+
+  .item {
+    gap: 10px;
+    padding: 16px 0 14px;
+  }
+
+  .item-thumb {
+    width: 56px;
+    height: 42px;
+  }
+
+  .item-date {
+    font-size: var(--text-label);
+  }
+
+  .pager {
+    flex-wrap: wrap;
+    gap: 10px 12px;
   }
 }
 

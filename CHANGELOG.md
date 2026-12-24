@@ -2,6 +2,12 @@
 
 All notable changes to pzz-link are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Responsive bookmark lists**: list headers, bookmark rows and pagination now span the full available width beside the sidebar and align to shared edges (fixing the centered header vs. left-capped list mismatch on desktop). Detail pages keep a readable 760px measure. Narrow viewports get tighter padding, smaller thumbnails and wrapping pagination without horizontal overflow.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added
