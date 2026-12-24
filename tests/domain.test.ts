@@ -652,7 +652,7 @@ describe("stats and duplicates", () => {
         write_enabled: true,
         role: "owner",
         username: "pzz-link",
-        version: "0.3.0-test",
+        version: "1.0.0-test",
         base_url: "http://localhost:8080",
         latest_version: "",
       });

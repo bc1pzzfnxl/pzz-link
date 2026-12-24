@@ -5,7 +5,7 @@
 services:
   pzz-link:
     build: .
-    image: pzz-link:0.3.0
+    image: pzz-link:1.0.0
     container_name: pzz-link
     restart: unless-stopped
     environment:

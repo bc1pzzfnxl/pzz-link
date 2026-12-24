@@ -2,7 +2,7 @@
 
 All notable changes to pzz-link are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/); versioning follows [Semantic Versioning](https://semver.org/).
 
-## [0.3.0] - 2026-12-24
+## [1.0.0] - 2026-12-24
 
 ### Added
 

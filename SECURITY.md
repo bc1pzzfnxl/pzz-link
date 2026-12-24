@@ -26,4 +26,4 @@ PZZ Link has three HTTP surfaces with very different trust levels:
 
 ## Supported versions
 
-Only the latest minor release (currently `0.3.x`) receives security fixes.
+Only the latest minor release (currently `1.0.x`) receives security fixes.

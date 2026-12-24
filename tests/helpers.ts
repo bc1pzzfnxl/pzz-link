@@ -104,7 +104,7 @@ export function makeConfig(dir: string, overrides: Partial<AppConfig> = {}): App
     maxPageBytes: 2 * 1024 * 1024,
     siteName: "PZZ Link",
     siteUrl: "http://localhost:8080",
-    version: "0.3.0-test",
+    version: "1.0.0-test",
     ...overrides,
   };
 }

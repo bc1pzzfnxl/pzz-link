@@ -2,7 +2,7 @@
 
 - Date: 2026-12-24
 - Scope: PZZ Link (`bun:sqlite`) and SQLite-compatible engines, especially Rust implementations (Turso Database, libSQL) and related embedded databases.
-- Status: assessment only; no engine change is proposed for 0.3.x.
+- Status: assessment only; no engine change is proposed for 1.0.x.
 
 ## Executive summary
 

@@ -74,7 +74,7 @@ Interpretation for PZZ Link:
 
 ## Recommendation: what is interesting to add (and what not)
 
-1. **No Rocicorp runtime dependency now.** Don't add Zero, Replicache, `zero-sqlite3` or `zqlite` to PZZ Link 0.3.x.
+1. **No Rocicorp runtime dependency now.** Don't add Zero, Replicache, `zero-sqlite3` or `zqlite` to PZZ Link 1.0.x.
 2. **Adopt the diagnostics idea from `zero-sqlite3`:** add a small dev/maintenance script (using native SQLite, no fork) such as `bun run db:analyze` that runs `EXPLAIN QUERY PLAN` on key queries, `PRAGMA optimize`, `PRAGMA integrity_check` and reports table/row counts. This gives the useful observability of `stmt_scanstatus` without changing the engine.
 3. **Keep `bun:sqlite` raw SQL as the core.** If performance work is desired, implement snapshot caching/invalidation and PRAGMA tuning (see [`sqlite-engines.md`](sqlite-engines.md)) before any ORM.
 4. **Optional Drizzle only:** if typed schema/query ergonomics become important, add `drizzle-orm` with `drizzle-orm/bun-sqlite`, map the existing tables in a `schema.ts`, keep the existing `Database` connections/PRAGMAs/transactions, and never run `drizzle-kit push/migrate` against the live Faved database. Treat it as a developer convenience, not a performance improvement. Do not add Prisma for this stack.
