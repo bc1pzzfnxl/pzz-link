@@ -201,7 +201,7 @@ PZZ Link keeps the bookmark schema untouched (`items`, `tags`, `items_tags`, `us
 
 ```bash
 bun install
-bun run typecheck     # tsc --noEmit
+bun run typecheck     # tsrs --noEmit (same diagnostics as tsc)
 bun run lint          # biome check .
 bun run test          # bun test (unit + HTTP MCP + web, no network)
 bun run lat:check     # validate lat.md knowledge graph
