@@ -13,6 +13,7 @@ All notable changes to pzz-link are documented here. Format follows [Keep a Chan
 - Project skill [`.agents/skills/pzz-link-setup/SKILL.md`](.agents/skills/pzz-link-setup/SKILL.md) with the complete self-host checklist: mandatory `.env` values, token generation, `SITE_URL` and MCP URLs, reverse proxy/TLS guidance and verification commands.
 - Tests for the public read-only tool allowlist, no-token access, query-only database, write-tool rejection, disabled private MCP writer behavior and `db:init`.
 - [ADR 0007](docs/adr/0007-public-and-private-mcp.md) recording the split-surface decision.
+- Database engine research note [docs/research/sqlite-engines.md](docs/research/sqlite-engines.md): SQLite vs Turso Database/libSQL comparison and local performance baseline (no engine change).
 
 ### Changed
 

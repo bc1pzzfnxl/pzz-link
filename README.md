@@ -194,6 +194,7 @@ PZZ Link keeps the bookmark schema untouched (`items`, `tags`, `items_tags`, `us
 - **Write capability** comes from `PZZ_LINK_MCP_ENABLE_WRITE` only; legacy user accounts and roles are not used. `users` rows are left untouched for rollback.
 - **Imports** apply the same folder/tag semantics as Faved's bookmark and Pocket importers and return `{imported, skipped, tags}` for every format.
 - Other deliberate differences are listed in [ADR 0002](docs/adr/0002-mcp-contract-parity.md).
+- Database engine evaluation (SQLite vs Turso Database/libSQL and local performance baseline): [`docs/research/sqlite-engines.md`](docs/research/sqlite-engines.md).
 
 ## Development
 
