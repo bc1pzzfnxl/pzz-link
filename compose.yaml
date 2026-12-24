@@ -1,0 +1,40 @@
+# Example stack for PZZ Link.
+# The viewer is public read-only. The private MCP port (bearer token) and the
+# optional public read-only MCP port (disabled by default) stay on the internal
+# network via `expose`; publish them only through a reverse proxy if needed.
+services:
+  pzz-link:
+    build: .
+    image: pzz-link:0.3.0
+    container_name: pzz-link
+    restart: unless-stopped
+    environment:
+      PZZ_LINK_DB_PATH: /data/faved.db
+      PZZ_LINK_IMAGE_DIR: /data/img
+      UI_HOST: 0.0.0.0
+      UI_PORT: 8080
+      SITE_NAME: PZZ Link
+      PZZ_LINK_MCP_ENABLED: ${PZZ_LINK_MCP_ENABLED:-true}
+      PZZ_LINK_MCP_HOST: 0.0.0.0
+      PZZ_LINK_MCP_PORT: 8090
+      PZZ_LINK_MCP_TOKEN: ${PZZ_LINK_MCP_TOKEN:?set PZZ_LINK_MCP_TOKEN in .env}
+      PZZ_LINK_MCP_ENABLE_WRITE: ${PZZ_LINK_MCP_ENABLE_WRITE:-false}
+      PZZ_LINK_MCP_ALLOW_LOCAL_PATHS: "false"
+      PZZ_LINK_MCP_PUBLIC_ENABLED: ${PZZ_LINK_MCP_PUBLIC_ENABLED:-false}
+      PZZ_LINK_MCP_PUBLIC_HOST: 0.0.0.0
+      PZZ_LINK_MCP_PUBLIC_PORT: 8091
+    volumes:
+      # Point this at an existing bookmark data directory (faved.db + img/).
+      # The container user (uid 1000) must own it or have write access.
+      - ./data:/data
+    ports:
+      # Publish the viewer on localhost only; put a reverse proxy in front for TLS.
+      - "127.0.0.1:8080:8080"
+    expose:
+      # Private MCP (bearer token required): http://pzz-link:8090/mcp.
+      # Keep it on the internal Docker network behind TLS; publish it only if
+      # you accept token-protected exposure.
+      - "8090"
+      # Optional public read-only MCP (disabled unless PZZ_LINK_MCP_PUBLIC_ENABLED=true):
+      # http://pzz-link:8091/mcp — no token, read-only tools only.
+      - "8091"

@@ -1,0 +1,24 @@
+node_modules/
+dist/
+coverage/
+
+# Local runtime data and secrets — never commit the real database, images or tokens.
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+*.log
+.idea/
+.vscode/
+.lat-build
+.wish/
+
+.tear-failures/

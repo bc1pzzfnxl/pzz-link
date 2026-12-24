@@ -1,0 +1,566 @@
+/** @jsxImportSource hono/jsx */
+import type { AppConfig } from "../config.ts";
+import type { Collection, CompactItem, FullItem, TagRow } from "../domain/types.ts";
+import { displayHost } from "../domain/url.ts";
+
+export const PAGE_SIZE = 50;
+
+export function tagHref(path: string): string {
+  return `/tag/${path
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/")}`;
+}
+
+export function bookmarkHref(id: number, from: string): string {
+  return `/bookmark/${id}?from=${encodeURIComponent(from)}`;
+}
+
+export function pageHref(
+  basePath: string,
+  params: Record<string, string | undefined>,
+  page: number,
+): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") search.set(key, value);
+  }
+  if (page > 1) search.set("page", String(page));
+  const query = search.toString();
+  return query ? `${basePath}?${query}` : basePath;
+}
+
+export type SidebarModel = {
+  collection: Collection;
+  counts: Map<number, number>;
+  pinnedRoots: number[];
+  otherRoots: number[];
+  totalItems: number;
+  untaggedCount: number;
+  activeTagId: number | null;
+  untaggedActive: boolean;
+  openIds: Set<number>;
+};
+
+export function buildSidebarModel(
+  collection: Collection,
+  activeTagId: number | null,
+  untaggedActive = false,
+): SidebarModel {
+  const counts = new Map<number, number>();
+  const itemSets = new Map<number, Set<number>>();
+  const compute = (tagId: number): Set<number> => {
+    const cached = itemSets.get(tagId);
+    if (cached) return cached;
+    // Sidebar counts are distinct bookmarks per tag subtree.
+    const ids = new Set<number>();
+    for (const item of collection.items) {
+      if (item.tags.includes(tagId)) ids.add(item.id);
+    }
+    for (const childId of collection.children.get(tagId) ?? []) {
+      for (const id of compute(childId)) ids.add(id);
+    }
+    itemSets.set(tagId, ids);
+    counts.set(tagId, ids.size);
+    return ids;
+  };
+  const roots = collection.children.get(0) ?? [];
+  for (const rootId of roots) compute(rootId);
+
+  const pinnedRoots = roots.filter((id) => Boolean(collection.tags.get(id)?.pinned));
+  const otherRoots = roots.filter((id) => !collection.tags.get(id)?.pinned);
+
+  const openIds = new Set<number>();
+  let cursor = activeTagId;
+  const seen = new Set<number>();
+  while (cursor && !seen.has(cursor)) {
+    seen.add(cursor);
+    openIds.add(cursor);
+    cursor = collection.tags.get(cursor)?.parent ?? 0;
+  }
+
+  return {
+    collection,
+    counts,
+    pinnedRoots,
+    otherRoots,
+    totalItems: collection.items.length,
+    untaggedCount: collection.items.filter((item) => item.tags.length === 0).length,
+    activeTagId,
+    untaggedActive,
+    openIds,
+  };
+}
+
+function TagBranch({ tagId, model }: { tagId: number; model: SidebarModel }) {
+  const tag = model.collection.tags.get(tagId) as TagRow;
+  const path = model.collection.paths.get(tagId) ?? tag.title;
+  const childIds = model.collection.children.get(tagId) ?? [];
+  const count = model.counts.get(tagId) ?? 0;
+  const isActive = model.activeTagId === tagId;
+  const link = (
+    <a
+      class={`tag-link${isActive ? " is-active" : ""}${count === 0 ? " is-empty" : ""}`}
+      href={tagHref(path)}
+      aria-current={isActive ? "page" : undefined}
+    >
+      <span class="tag-title">{tag.title}</span>
+      <span class="count">{count}</span>
+    </a>
+  );
+
+  if (childIds.length === 0) {
+    return <li class="tag-item">{link}</li>;
+  }
+  return (
+    <li class="tag-item tag-branch">
+      <details data-tag-id={tagId} open={model.openIds.has(tagId)}>
+        <summary class="tag-summary">{link}</summary>
+        <ul class="tag-children">
+          {childIds.map((childId) => (
+            <TagBranch key={childId} tagId={childId} model={model} />
+          ))}
+        </ul>
+      </details>
+    </li>
+  );
+}
+
+function Sidebar({ model, siteName }: { model: SidebarModel; siteName: string }) {
+  return (
+    <aside id="sidebar" class="sidebar" aria-label="Categories">
+      <nav class="sidebar-nav">
+        <ul class="nav-root">
+          <li>
+            <a
+              class={`nav-link${model.activeTagId === null && !model.untaggedActive ? " is-active" : ""}`}
+              href="/"
+              aria-current={
+                model.activeTagId === null && !model.untaggedActive ? "page" : undefined
+              }
+            >
+              <span class="tag-title">All</span>
+              <span class="count">{model.totalItems}</span>
+            </a>
+          </li>
+          <li>
+            <a
+              class={`nav-link${model.untaggedActive ? " is-active" : ""}`}
+              href="/?untagged=1"
+              aria-current={model.untaggedActive ? "page" : undefined}
+            >
+              <span class="tag-title">Untagged</span>
+              <span class="count">{model.untaggedCount}</span>
+            </a>
+          </li>
+        </ul>
+
+        {model.pinnedRoots.length > 0 && (
+          <section class="nav-group">
+            <h2 class="nav-label">Pinned</h2>
+            <ul class="tag-tree">
+              {model.pinnedRoots.map((tagId) => (
+                <TagBranch key={tagId} tagId={tagId} model={model} />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section class="nav-group">
+          <h2 class="nav-label">Categories</h2>
+          {model.otherRoots.length === 0 ? (
+            <p class="nav-empty">No categories</p>
+          ) : (
+            <ul class="tag-tree">
+              {model.otherRoots.map((tagId) => (
+                <TagBranch key={tagId} tagId={tagId} model={model} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </nav>
+      <div class="sidebar-foot">
+        <span>{siteName}</span>
+        <span>Read only</span>
+      </div>
+    </aside>
+  );
+}
+
+export function Layout({
+  config,
+  title,
+  description,
+  model,
+  children,
+}: {
+  config: AppConfig;
+  title: string;
+  description: string;
+  model: SidebarModel;
+  children: unknown;
+}) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content={description} />
+        <meta name="color-scheme" content="light dark" />
+        <title>{title}</title>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <script src="/theme.js"></script>
+        <link
+          rel="preload"
+          href="/fonts/Geist-Variable.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/GeistSerifVF.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous"
+        />
+        <link rel="stylesheet" href="/style.css" />
+      </head>
+      <body>
+        <a class="skip-link" href="#main">
+          Skip to content
+        </a>
+        <header class="topbar">
+          <button
+            class="menu-btn"
+            id="menu-btn"
+            type="button"
+            aria-controls="sidebar"
+            aria-expanded="false"
+            aria-label="Open categories"
+          >
+            Menu
+          </button>
+          <div class="brand-wrap">
+            <a class="brand" href="/">
+              {config.siteName}
+            </a>
+            <span class="brand-sub">bookmarks</span>
+          </div>
+          <button class="theme-btn" id="theme-btn" type="button" aria-label="Toggle color theme">
+            <span aria-hidden="true">◐</span>
+            <span class="theme-label">Theme</span>
+          </button>
+        </header>
+        <div class="shell">
+          <Sidebar model={model} siteName={config.siteName} />
+          <div class="scrim" id="scrim" aria-hidden="true"></div>
+          <main id="main" class="main" tabindex={-1}>
+            {children}
+          </main>
+        </div>
+        <script src="/app.js" defer></script>
+      </body>
+    </html>
+  );
+}
+
+export function SearchForm({ query = "" }: { query?: string }) {
+  return (
+    <search>
+      <form class="search-form" action="/search" method="get">
+        <label class="visually-hidden" for="q">
+          Search
+        </label>
+        <input
+          class="search-input"
+          id="q"
+          type="search"
+          name="q"
+          value={query}
+          placeholder="Search bookmarks…"
+          autocomplete="off"
+          spellcheck={false}
+        />
+        <button class="search-btn" type="submit">
+          Search
+        </button>
+      </form>
+    </search>
+  );
+}
+
+function truncate(text: string, max = 180): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  return `${flat.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Compact list row plus the image URL needed to render a Faved-style thumbnail. */
+export type ListItem = CompactItem & { image: string };
+
+/**
+ * Versioned image URL. `updated_at` changes on MCP updates, which busts the
+ * browser cache that the 24h `/img/:id` response would otherwise keep.
+ */
+export function imageSrc(item: {
+  id: number;
+  updated_at?: string | null;
+  created_at?: string | null;
+}): string {
+  const version = item.updated_at || item.created_at;
+  return version ? `/img/${item.id}?v=${encodeURIComponent(version)}` : `/img/${item.id}`;
+}
+
+function ImageFallback() {
+  return (
+    <svg
+      class="image-fallback-icon"
+      viewBox="0 0 16 16"
+      width="18"
+      height="18"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" />
+      <circle cx="5.5" cy="6" r="1.2" fill="currentColor" />
+      <path
+        d="M2.5 11.5 6 8l2.5 2.2L10.5 8l3 3.5"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function BookmarkRow({
+  item,
+  collection,
+  from,
+}: {
+  item: ListItem;
+  collection: Collection;
+  from: string;
+}) {
+  const host = displayHost(item.url) || item.url;
+  const date = item.created_at?.slice(0, 10) ?? "";
+  const description = truncate(item.description);
+  return (
+    <li class="item">
+      {item.image && (
+        <a
+          class="item-thumb"
+          href={bookmarkHref(item.id, from)}
+          tabIndex={-1}
+          aria-label={`Open ${item.title || item.url}`}
+        >
+          <img
+            class="item-thumb-img"
+            src={imageSrc(item)}
+            alt=""
+            width={88}
+            height={56}
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="item-thumb-fallback" aria-hidden="true">
+            <ImageFallback />
+          </span>
+        </a>
+      )}
+      <div class="item-body">
+        <div class="item-head">
+          <a class="item-title" href={bookmarkHref(item.id, from)}>
+            {item.title || item.url}
+          </a>
+          {date && <time class="item-date">{date}</time>}
+        </div>
+        <div class="item-meta">
+          <span class="item-host">{host}</span>
+          {item.tag_ids.map((tagId, index) => {
+            const path = collection.paths.get(tagId) ?? String(tagId);
+            return (
+              <a key={tagId} class="tag-chip" href={tagHref(path)}>
+                {item.tag_paths[index] ?? path}
+              </a>
+            );
+          })}
+        </div>
+        {description && <p class="item-desc">{description}</p>}
+      </div>
+    </li>
+  );
+}
+
+export function BookmarkList({
+  items,
+  collection,
+  from,
+  emptyText = "No bookmarks here.",
+}: {
+  items: ListItem[];
+  collection: Collection;
+  from: string;
+  emptyText?: string;
+}) {
+  if (items.length === 0) {
+    return <p class="empty">{emptyText}</p>;
+  }
+  return (
+    <ol class="items">
+      {items.map((item) => (
+        <BookmarkRow key={item.id} item={item} collection={collection} from={from} />
+      ))}
+    </ol>
+  );
+}
+
+export function Pagination({
+  page,
+  totalPages,
+  hrefFor,
+}: {
+  page: number;
+  totalPages: number;
+  hrefFor: (page: number) => string;
+}) {
+  if (totalPages <= 1) return null;
+  return (
+    <nav class="pager" aria-label="Pagination">
+      {page > 1 ? (
+        <a class="pager-link" href={hrefFor(page - 1)} rel="prev">
+          ← Previous
+        </a>
+      ) : (
+        <span class="pager-link is-disabled">← Previous</span>
+      )}
+      <span class="pager-status">
+        Page {page} of {totalPages}
+      </span>
+      {page < totalPages ? (
+        <a class="pager-link" href={hrefFor(page + 1)} rel="next">
+          Next →
+        </a>
+      ) : (
+        <span class="pager-link is-disabled">Next →</span>
+      )}
+    </nav>
+  );
+}
+
+export function ListHeader({
+  heading,
+  meta,
+  description,
+  query,
+}: {
+  heading: string;
+  meta: string;
+  description?: string;
+  query?: string;
+}) {
+  return (
+    <header class="page-head">
+      <h1 class="page-title">{heading}</h1>
+      <p class="page-meta">{meta}</p>
+      {description && <p class="page-desc">{description}</p>}
+      <SearchForm query={query} />
+    </header>
+  );
+}
+
+export function DetailView({
+  item,
+  collection,
+  from,
+}: {
+  item: FullItem;
+  collection: Collection;
+  from: string;
+}) {
+  const host = displayHost(item.url) || item.url;
+  return (
+    <article class="detail">
+      <a class="back" href={from}>
+        ← Back
+      </a>
+      <h1 class="detail-title">{item.title || item.url}</h1>
+      <div class="detail-meta">
+        <a class="detail-host" href={item.url} target="_blank" rel="noopener noreferrer">
+          {host} ↗
+        </a>
+        {item.created_at && <time class="item-date">{item.created_at.slice(0, 10)}</time>}
+      </div>
+      {item.tag_ids.length > 0 && (
+        <div class="detail-tags">
+          {item.tag_ids.map((tagId, index) => {
+            const path = collection.paths.get(tagId) ?? String(tagId);
+            return (
+              <a key={tagId} class="tag-chip" href={tagHref(path)}>
+                {item.tag_paths[index] ?? path}
+              </a>
+            );
+          })}
+        </div>
+      )}
+      <p class="detail-actions">
+        <a class="open-btn" href={item.url} target="_blank" rel="noopener noreferrer">
+          Open link ↗
+        </a>
+      </p>
+      {item.image && (
+        <figure class="detail-image">
+          <img
+            class="detail-img"
+            src={imageSrc(item)}
+            alt={`Preview of ${item.title || host}`}
+            width={1200}
+            height={750}
+            loading="lazy"
+            decoding="async"
+          />
+          <div class="detail-image-fallback">
+            <ImageFallback />
+            <span>Preview unavailable</span>
+          </div>
+        </figure>
+      )}
+      {item.description && (
+        <section class="detail-section">
+          <h2 class="section-label">Description</h2>
+          <p class="prose">{item.description}</p>
+        </section>
+      )}
+      {item.comments && (
+        <section class="detail-section">
+          <h2 class="section-label">Notes</h2>
+          <p class="prose">{item.comments}</p>
+        </section>
+      )}
+      {!item.description && !item.comments && <p class="empty">No description.</p>}
+    </article>
+  );
+}
+
+export function NotFoundView({ config, model }: { config: AppConfig; model: SidebarModel }) {
+  return (
+    <Layout
+      config={config}
+      title={`Not found · ${config.siteName}`}
+      description="Page not found"
+      model={model}
+    >
+      <article class="detail">
+        <h1 class="detail-title">Not found</h1>
+        <p class="prose">This bookmark or category does not exist.</p>
+        <p>
+          <a class="open-btn" href="/">
+            Back to bookmarks
+          </a>
+        </p>
+      </article>
+    </Layout>
+  );
+}

@@ -1,0 +1,42 @@
+name: wish-lock
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  wish-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # Check out the PR head, not the merge commit, so each PR commit is checked on its own.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Check locked wish proof files
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          prfile="$RUNNER_TEMP/wish-pr-text.txt"
+          : > "$prfile"
+          if [ "$EVENT" = "pull_request" ]; then
+            printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" > "$prfile"
+            base="$PR_BASE"
+            head="$PR_HEAD"
+          else
+            base="$PUSH_BEFORE"
+            head="$GITHUB_SHA"
+          fi
+          args="--head $head --pr-text-file $prfile"
+          if [ -n "$base" ]; then args="--base $base $args"; fi
+          sh scripts/wish-lock-check.sh $args
