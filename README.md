@@ -8,7 +8,7 @@ Built with Bun, Hono and SQLite — no client framework, no build step. All inte
 
 ## Features
 
-- **View-only web app** — server-rendered HTML, compact full-width list with bookmark thumbnails, detail pages, search and progressive infinite scroll (`Load more` fallback without JS). No mutation endpoints exist; every non-GET method answers `405`.
+- **View-only web app** — server-rendered HTML, compact full-width list with bookmark thumbnails, detail pages, search and progressive infinite scroll (`Load more` fallback without JS). Search updates live on every keystroke and category switches happen without a page reload; both are progressively enhanced from an inert collection snapshot, with the same SSR URLs and history behaviour. No mutation endpoints exist; every non-GET method answers `405`.
 - **Bookmark thumbnails** — the list shows each bookmark's image (up to 88×56 px) with a dashed placeholder when a fetch fails; detail pages show a 16:9 preview. Image URLs are versioned by `updated_at` so updates through MCP appear immediately instead of waiting out the browser cache.
 - **Always-on category sidebar** — full tag tree with collapsible folders (`<details>`), colored tag dots (Faved tag colors, light/dark-safe), pinned roots first, distinct bookmark counts per subtree, remembered open/closed state, mobile drawer.
 - **Readable type system** — Geist Serif display titles, Geist Sans body at 16px with capped measures, Geist Mono for dates, domains, counts and labels, Geist Pixel only for the wordmark; all four variable fonts self-hosted as woff2.
@@ -195,6 +195,7 @@ PZZ Link keeps the bookmark schema untouched (`items`, `tags`, `items_tags`, `us
 - **Imports** apply the same folder/tag semantics as Faved's bookmark and Pocket importers and return `{imported, skipped, tags}` for every format.
 - Other deliberate differences are listed in [ADR 0002](docs/adr/0002-mcp-contract-parity.md).
 - Database engine evaluation (SQLite vs Turso Database/libSQL and local performance baseline): [`docs/research/sqlite-engines.md`](docs/research/sqlite-engines.md). ORM and Rocicorp audit (Drizzle, Prisma, Zero, Replicache, zero-sqlite3): [`docs/research/orm-and-rocicorp-audit.md`](docs/research/orm-and-rocicorp-audit.md).
+- **Instant viewer interactions** (live per-keystroke search, local category switching, URL/history sync, no-JS fallback) are recorded in [ADR 0008](docs/adr/0008-client-side-instant-ui.md); the locked proof is `sh bench/instant-ui/run.sh`.
 
 ## Development
 

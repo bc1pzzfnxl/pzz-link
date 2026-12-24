@@ -6,6 +6,7 @@ All notable changes to pzz-link are documented here. Format follows [Keep a Chan
 
 ### Added
 
+- **Instant viewer search and categories**: every keystroke updates search results locally and category/tag links switch lists without a document reload, with URL/history sync, tag-chip navigation, local infinite-scroll pages, gzip text responses and the existing SSR/no-JS routes preserved. Collection data is embedded as inert JSON in `<template id="pzz-data">`; no client framework or runtime dependency was added (devDependency `playwright` is used only by the locked proof `bench/instant-ui/run.sh`). See ADR 0008.
 - **Progressive infinite scroll**: bookmark lists load the next 50-row page automatically as the reader approaches the `Load more` control (JSON partial fragments, live status, error retry; the link remains a no-JS fallback and `?page=N` deep links still work).
 - **Tag color dots**: Faved tag colors (`gray`, `green`, `red`, `yellow`, `aqua`, `white`, `black`) are shown beside sidebar categories and in tag chips, with light/dark-safe semantic tokens.
 

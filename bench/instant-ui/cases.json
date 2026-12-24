@@ -1,0 +1,22 @@
+{
+  "queries": [
+    "sqlite",
+    "typescript",
+    "database design",
+    "example42",
+    "personal note",
+    "guide 1999",
+    "zzz",
+    "BUN",
+    "cache performance",
+    "a"
+  ],
+  "categories": [
+    "Dev",
+    "Design",
+    "Dev/Databases",
+    "Design/Typography",
+    "Reading/Papers",
+    "Tools/Editors"
+  ]
+}

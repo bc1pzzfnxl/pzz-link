@@ -218,6 +218,49 @@ function Sidebar({ model, siteName }: { model: SidebarModel; siteName: string })
   );
 }
 
+type ClientTag = [number, string, string, number, string, number, string];
+type ClientItem = [
+  number,
+  string,
+  string,
+  string,
+  string,
+  string | null,
+  string | null,
+  0 | 1,
+  number[],
+];
+
+/**
+ * Compact collection data for progressive client-side search and category
+ * switching. It is inert data inside a `<template>` (not executable script),
+ * so the strict CSP and the external-scripts-only policy stay intact.
+ */
+export function clientBootstrap(model: SidebarModel, siteName: string): string {
+  const { collection } = model;
+  const tags: ClientTag[] = [...collection.tags.values()].map((tag) => [
+    tag.id,
+    tag.title,
+    tag.color,
+    tag.parent,
+    collection.paths.get(tag.id) ?? tag.title,
+    tag.pinned,
+    tag.description,
+  ]);
+  const items: ClientItem[] = collection.items.map((item) => [
+    item.id,
+    item.title,
+    item.description,
+    item.url,
+    item.comments,
+    item.created_at,
+    item.updated_at,
+    item.image ? 1 : 0,
+    item.tags,
+  ]);
+  return JSON.stringify({ siteName, tags, items });
+}
+
 export function Layout({
   config,
   title,
@@ -290,6 +333,7 @@ export function Layout({
             {children}
           </main>
         </div>
+        <template id="pzz-data">{clientBootstrap(model, config.siteName)}</template>
         <script src="/app.js" defer></script>
       </body>
     </html>

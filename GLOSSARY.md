@@ -16,6 +16,7 @@ Shared vocabulary for PZZ Link (package `pzz-link`). Code, issues, docs and agen
 | **Tag subtree** | A tag plus all of its descendants. Filtering by a tag includes its whole subtree by default. |
 | **Collection snapshot** | `loadCollection()` result: all items (newest first), tags, computed paths and sorted child lists. Read helpers operate on a snapshot. |
 | **Viewer** | The public, strictly read-only SSR web app on `UI_PORT`. It never exposes a mutation method. |
+| **Client snapshot** | Inert collection JSON embedded in `<template id="pzz-data">` on viewer pages; `app.js` uses it for local live search, category switching and local infinite scroll while keeping SSR routes and no-JS fallbacks. |
 | **Thumbnail** | The bookmark image shown beside list rows (88×56 px desktop, 64×48 px mobile), served through `/img/:id?v=<updated_at>`. Shows a dashed placeholder if loading fails; omitted when `image` is empty. |
 | **Viewer detail preview** | The 16:9 bookmark image on the bookmark page, with a "Preview unavailable" placeholder on error. |
 | **Write gate** | `PZZ_LINK_MCP_ENABLE_WRITE` on the private MCP. When false, all write tools return `{ok:false, code:"write_disabled"}` and `pzz_link_status` reports `role:"reader"`; the public MCP always reports the same read-only status. |

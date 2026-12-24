@@ -133,6 +133,37 @@ export function createWebApp(ctx: WebContext): Hono {
   const { db, config } = ctx;
   const app = new Hono();
 
+  // Compress text responses when the client accepts gzip. The page carries the
+  // inert client bootstrap data, so compression keeps first load small.
+  app.use("*", async (c, next) => {
+    await next();
+    const response = c.res;
+    if (
+      !response ||
+      c.req.method === "HEAD" ||
+      response.status === 204 ||
+      response.status === 304
+    ) {
+      return;
+    }
+    const contentType = response.headers.get("content-type") ?? "";
+    const compressible =
+      contentType.startsWith("text/") || contentType.startsWith("application/json");
+    if (!compressible || response.headers.has("content-encoding")) return;
+    if (!(c.req.header("accept-encoding") ?? "").includes("gzip")) return;
+    const body = await response.clone().arrayBuffer();
+    if (body.byteLength < 1024) return;
+    const headers = new Headers(response.headers);
+    headers.set("Content-Encoding", "gzip");
+    headers.set("Vary", "Accept-Encoding");
+    headers.delete("Content-Length");
+    c.res = new Response(Bun.gzipSync(new Uint8Array(body)), {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  });
+
   for (const [route, asset] of Object.entries(STATIC_ASSETS)) {
     app.get(route, async () => {
       const file = Bun.file(join(config.publicDir, asset.file));
