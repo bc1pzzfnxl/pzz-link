@@ -54,7 +54,10 @@
   var opened = new Set();
   try {
     var stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    if (Array.isArray(stored)) stored.forEach(function (id) { opened.add(String(id)); });
+    if (Array.isArray(stored))
+      stored.forEach(function (id) {
+        opened.add(String(id));
+      });
   } catch (error) {
     // ignore malformed storage
   }
@@ -96,90 +99,777 @@
   }
   watchImages(document);
 
-  // Progressive infinite scroll: append the next page as the "Load more"
-  // control approaches the viewport. The link remains a working fallback without JS.
-  var loadMore = document.querySelector("[data-load-more]");
-  var loadMoreLink = loadMore ? loadMore.querySelector("[data-load-more-link]") : null;
-  var loadMoreStatus = loadMore ? loadMore.querySelector("[data-load-more-status]") : null;
-  var itemsList = document.querySelector(".items");
-  if (loadMore && loadMoreLink && itemsList) {
-    var loading = false;
-    var nextHref = loadMoreLink.getAttribute("href");
-    var observer = null;
+  // ---------------------------------------------------------- Instant UI
+  // The server embeds a compact collection snapshot in an inert <template>.
+  // Search and category views are computed and rendered locally from it, so
+  // typing and category clicks never wait for a document navigation. Every
+  // view still has an SSR route (no-JS fallback) and the URL/history are kept
+  // in sync.
+  var PAGE_SIZE = 50;
+  var TAG_COLORS = ["gray", "green", "red", "yellow", "aqua", "white", "black"];
+  var IMAGE_FALLBACK =
+    '<svg class="image-fallback-icon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">' +
+    '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor"></rect>' +
+    '<circle cx="5.5" cy="6" r="1.2" fill="currentColor"></circle>' +
+    '<path d="M2.5 11.5 6 8l2.5 2.2L10.5 8l3 3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"></path>' +
+    "</svg>";
 
-    var setStatus = function (text) {
-      if (loadMoreStatus) loadMoreStatus.textContent = text;
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (char) {
+      if (char === "&") return "&amp;";
+      if (char === "<") return "&lt;";
+      if (char === ">") return "&gt;";
+      if (char === '"') return "&quot;";
+      return "&#39;";
+    });
+  }
+
+  function truncate(text, max) {
+    var limit = max || 180;
+    var flat = String(text)
+      .replace(/\s+/g, " ")
+      .trim();
+    if (flat.length <= limit) return flat;
+    return flat.slice(0, limit - 1).trimEnd() + "…";
+  }
+
+  function displayHost(url) {
+    try {
+      return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+    } catch (error) {
+      return url;
+    }
+  }
+
+  function tagHref(path) {
+    return (
+      "/tag/" +
+      String(path)
+        .split("/")
+        .map(function (segment) {
+          return encodeURIComponent(segment);
+        })
+        .join("/")
+    );
+  }
+
+  function bookmarkHref(id, from) {
+    return "/bookmark/" + id + "?from=" + encodeURIComponent(from);
+  }
+
+  function imageSrc(item) {
+    var version = item.updated_at || item.created_at;
+    return version
+      ? "/img/" + item.id + "?v=" + encodeURIComponent(version)
+      : "/img/" + item.id;
+  }
+
+  function tagColorClass(color) {
+    var valid = TAG_COLORS.indexOf(color) >= 0 ? color : "gray";
+    return "tag-color-" + valid;
+  }
+
+  function searchHref(query) {
+    if (!query) return "/search";
+    return "/search?" + new URLSearchParams({ q: query }).toString();
+  }
+
+  function withPage(base, page) {
+    if (page <= 1) return base;
+    return base + (base.indexOf("?") >= 0 ? "&" : "?") + "page=" + page;
+  }
+
+  function readBootstrap() {
+    var template = document.getElementById("pzz-data");
+    if (!template || !template.content) return null;
+    try {
+      var data = JSON.parse(template.content.textContent || "");
+      if (!data || !Array.isArray(data.items) || !Array.isArray(data.tags)) return null;
+      var tags = new Map();
+      var byPath = new Map();
+      var children = new Map();
+      data.tags.forEach(function (row) {
+        var tag = {
+          id: row[0],
+          title: row[1],
+          color: row[2],
+          parent: row[3],
+          path: row[4],
+          pinned: row[5],
+          description: row[6],
+        };
+        tags.set(tag.id, tag);
+        byPath.set(tag.path.toLowerCase(), tag);
+        var kids = children.get(tag.parent);
+        if (kids) kids.push(tag.id);
+        else children.set(tag.parent, [tag.id]);
+      });
+      var items = data.items.map(function (row) {
+        return {
+          id: row[0],
+          title: row[1],
+          description: row[2],
+          url: row[3],
+          comments: row[4],
+          created_at: row[5],
+          updated_at: row[6],
+          image: row[7] ? "1" : "",
+          tags: row[8],
+          titleLc: row[1].toLocaleLowerCase(),
+          descriptionLc: row[2].toLocaleLowerCase(),
+          commentsLc: row[4].toLocaleLowerCase(),
+          urlLc: row[3].toLocaleLowerCase(),
+        };
+      });
+      return { siteName: data.siteName, tags: tags, byPath: byPath, children: children, items: items };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  var model = readBootstrap();
+  if (model) {
+    initInstant();
+    root.setAttribute("data-pzz-ready", "1");
+  }
+
+  function initInstant() {
+    var state = {
+      active: false,
+      view: null,
+      results: [],
+      page: 1,
+      totalPages: 1,
+      from: "/",
     };
+    var loadObserver = null;
 
-    var loadNext = function () {
-      if (loading || !nextHref) return;
-      loading = true;
-      loadMoreLink.setAttribute("aria-busy", "true");
-      setStatus("Loading more…");
-      var requestUrl = new URL(nextHref, window.location.href);
-      requestUrl.searchParams.set("partial", "1");
-      fetch(requestUrl.toString(), {
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-      })
-        .then(function (response) {
-          if (!response.ok) throw new Error("HTTP " + response.status);
-          return response.json();
+    function resolveTag(rawPath) {
+      var wanted = String(rawPath)
+        .split("/")
+        .map(function (part) {
+          return part.trim();
         })
-        .then(function (payload) {
-          if (payload && typeof payload.html === "string" && payload.html) {
-            var template = document.createElement("template");
-            template.innerHTML = payload.html;
-            var newList = template.content.querySelector(".items");
-            if (newList) {
-              while (newList.firstElementChild) itemsList.appendChild(newList.firstElementChild);
-            }
-            watchImages(itemsList);
-          }
-          nextHref = payload && typeof payload.next === "string" ? payload.next : null;
-          loading = false;
-          loadMoreLink.removeAttribute("aria-busy");
-          if (nextHref) {
-            loadMoreLink.setAttribute("href", nextHref);
-            setStatus("");
-            if (observer) {
-              observer.unobserve(loadMore);
-              observer.observe(loadMore);
-            }
-          } else {
-            if (observer) observer.disconnect();
-            loadMore.hidden = true;
-          }
+        .filter(function (part) {
+          return part.length > 0;
         })
-        .catch(function () {
-          loading = false;
-          loadMoreLink.removeAttribute("aria-busy");
-          setStatus("Could not load more. Try again.");
+        .join("/")
+        .toLowerCase();
+      return model.byPath.get(wanted) || null;
+    }
+
+    function decodePath(rawPath) {
+      try {
+        return rawPath
+          .split("/")
+          .map(function (segment) {
+            return decodeURIComponent(segment);
+          })
+          .join("/");
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function parseRoute(urlString) {
+      var url;
+      try {
+        url = new URL(urlString, window.location.origin);
+      } catch (error) {
+        return null;
+      }
+      if (url.origin !== window.location.origin) return null;
+      if (url.pathname === "/") {
+        return {
+          kind: url.searchParams.get("untagged") === "1" ? "untagged" : "home",
+          url: url,
+        };
+      }
+      if (url.pathname === "/search") {
+        return {
+          kind: "search",
+          query: (url.searchParams.get("q") || "").trim(),
+          url: url,
+        };
+      }
+      if (url.pathname.indexOf("/tag/") === 0) {
+        var raw = decodePath(url.pathname.slice(5));
+        if (raw === null) return null;
+        var tag = resolveTag(raw);
+        if (!tag) return null;
+        return { kind: "category", tag: tag, url: url };
+      }
+      return null;
+    }
+
+    function pageFromUrl(url) {
+      var parsed = Number(url.searchParams.get("page"));
+      return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+    }
+
+    function descendantIds(rootId) {
+      var found = new Set();
+      var stack = [rootId];
+      while (stack.length > 0) {
+        var current = stack.pop();
+        if (found.has(current)) continue;
+        found.add(current);
+        var kids = model.children.get(current) || [];
+        for (var i = 0; i < kids.length; i++) stack.push(kids[i]);
+      }
+      return found;
+    }
+
+    function searchItems(query) {
+      var needle = query.toLocaleLowerCase();
+      if (!needle) return [];
+      var scored = [];
+      for (var i = 0; i < model.items.length; i++) {
+        var item = model.items[i];
+        var score = 0;
+        if (item.titleLc.includes(needle)) score = 3;
+        else if (item.descriptionLc.includes(needle)) score = 2;
+        else if (item.commentsLc.includes(needle)) score = 2;
+        else if (item.urlLc.includes(needle)) score = 1;
+        if (score > 0) scored.push({ item: item, score: score });
+      }
+      scored.sort(function (a, b) {
+        return b.score - a.score || b.item.id - a.item.id;
+      });
+      return scored.map(function (entry) {
+        return entry.item;
+      });
+    }
+
+    function sortedAll() {
+      return model.items.slice().sort(function (a, b) {
+        return b.id - a.id;
+      });
+    }
+
+    function buildView(route) {
+      var results;
+      var heading;
+      var meta;
+      var description = "";
+      var query = "";
+      var from;
+      var emptyText = "No bookmarks here.";
+      if (route.kind === "home") {
+        results = sortedAll();
+        heading = "All bookmarks";
+        meta = results.length + " bookmark" + (results.length === 1 ? "" : "s");
+        from = "/";
+      } else if (route.kind === "untagged") {
+        results = sortedAll().filter(function (item) {
+          return item.tags.length === 0;
         });
-    };
+        heading = "Untagged";
+        meta = results.length + " bookmark" + (results.length === 1 ? "" : "s");
+        from = "/?untagged=1";
+      } else if (route.kind === "category") {
+        var tag = route.tag;
+        var ids = descendantIds(tag.id);
+        results = sortedAll().filter(function (item) {
+          for (var i = 0; i < item.tags.length; i++) {
+            if (ids.has(item.tags[i])) return true;
+          }
+          return false;
+        });
+        heading = tag.path.split("/").join(" / ");
+        meta = results.length + " bookmark" + (results.length === 1 ? "" : "s") + " in this folder";
+        description = tag.description || "";
+        from = tagHref(tag.path);
+      } else {
+        query = route.query;
+        heading = "Search";
+        if (!query) {
+          results = [];
+          meta = "Type a keyword to search titles, descriptions, notes and URLs.";
+          emptyText = "No search yet.";
+        } else {
+          results = searchItems(query);
+          meta =
+            results.length +
+            " result" +
+            (results.length === 1 ? "" : "s") +
+            " for “" +
+            query +
+            "”";
+          emptyText = "No results.";
+        }
+        from = searchHref(query);
+      }
+      var totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
+      return {
+        kind: route.kind,
+        tag: route.tag || null,
+        query: query,
+        heading: heading,
+        meta: meta,
+        description: description,
+        from: from,
+        emptyText: emptyText,
+        title: heading,
+        results: results,
+        totalPages: totalPages,
+      };
+    }
 
-    loadMoreLink.addEventListener("click", function (event) {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    function pageSlice(view, requested) {
+      var page = Math.min(Math.max(1, requested), view.totalPages);
+      return {
+        page: page,
+        items: view.results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+      };
+    }
+
+    function tagDot(tag) {
+      return '<span class="tag-dot ' + tagColorClass(tag.color) + '" aria-hidden="true"></span>';
+    }
+
+    function renderRow(item, from) {
+      var href = escapeHtml(bookmarkHref(item.id, from));
+      var title = escapeHtml(item.title || item.url);
+      var parts = ['<li class="item">'];
+      if (item.image) {
+        parts.push(
+          '<a class="item-thumb" href="' +
+            href +
+            '" tabindex="-1" aria-label="Open ' +
+            title +
+            '"><img class="item-thumb-img" src="' +
+            escapeHtml(imageSrc(item)) +
+            '" alt="" width="88" height="56" loading="lazy" decoding="async"><span class="item-thumb-fallback" aria-hidden="true">' +
+            IMAGE_FALLBACK +
+            "</span></a>",
+        );
+      }
+      var date = item.created_at ? item.created_at.slice(0, 10) : "";
+      var host = escapeHtml(displayHost(item.url) || item.url);
+      parts.push(
+        '<div class="item-body"><div class="item-head"><a class="item-title" href="' +
+          href +
+          '">' +
+          title +
+          "</a>" +
+          (date ? '<time class="item-date">' + escapeHtml(date) + "</time>" : "") +
+          '</div><div class="item-meta"><span class="item-host">' +
+          host +
+          "</span>",
+      );
+      for (var i = 0; i < item.tags.length; i++) {
+        var tag = model.tags.get(item.tags[i]);
+        if (!tag) continue;
+        parts.push(
+          '<a class="tag-chip" href="' +
+            escapeHtml(tagHref(tag.path)) +
+            '">' +
+            tagDot(tag) +
+            "<span>" +
+            escapeHtml(tag.path) +
+            "</span></a>",
+        );
+      }
+      parts.push("</div>");
+      var description = truncate(item.description);
+      if (description) parts.push('<p class="item-desc">' + escapeHtml(description) + "</p>");
+      parts.push("</div></li>");
+      return parts.join("");
+    }
+
+    function renderList(items, from, emptyText) {
+      if (items.length === 0) return '<p class="empty">' + escapeHtml(emptyText) + "</p>";
+      var html = ['<ol class="items">'];
+      for (var i = 0; i < items.length; i++) html.push(renderRow(items[i], from));
+      html.push("</ol>");
+      return html.join("");
+    }
+
+    function loadMoreHtml(view, page) {
+      var remaining = Math.max(0, view.results.length - page * PAGE_SIZE);
+      if (remaining <= 0) return "";
+      return (
+        '<div class="load-more" data-load-more><a class="load-more-btn" href="' +
+        escapeHtml(withPage(view.from, page + 1)) +
+        '" rel="next" data-load-more-link>Load more (' +
+        remaining +
+        ' more)</a><p class="load-more-status" role="status" aria-live="polite" data-load-more-status></p></div>'
+      );
+    }
+
+    function searchFormHtml(query) {
+      return (
+        '<search><form class="search-form" action="/search" method="get">' +
+        '<label class="visually-hidden" for="q">Search</label>' +
+        '<input class="search-input" id="q" type="search" name="q" value="' +
+        escapeHtml(query || "") +
+        '" placeholder="Search bookmarks…" autocomplete="off" spellcheck="false">' +
+        '<button class="search-btn" type="submit">Search</button></form></search>'
+      );
+    }
+
+    function headerHtml(view) {
+      return (
+        '<header class="page-head"><h1 class="page-title">' +
+        escapeHtml(view.heading) +
+        '</h1><p class="page-meta">' +
+        escapeHtml(view.meta) +
+        "</p>" +
+        (view.description
+          ? '<p class="page-desc">' + escapeHtml(view.description) + "</p>"
+          : "") +
+        searchFormHtml(view.kind === "search" ? view.query : "") +
+        "</header>"
+      );
+    }
+
+    function revealActiveTag(tag) {
+      var cursor = tag ? tag.parent : 0;
+      var changed = false;
+      while (cursor) {
+        var detail = document.querySelector('details[data-tag-id="' + cursor + '"]');
+        if (detail && !detail.open) {
+          detail.open = true;
+          opened.add(String(cursor));
+          changed = true;
+        }
+        var parent = model.tags.get(cursor);
+        cursor = parent ? parent.parent : 0;
+      }
+      if (changed) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(opened)));
+        } catch (error) {
+          // ignore storage failures
+        }
+      }
+    }
+
+    function setActive(view) {
+      var activeHref = view.kind === "category" ? tagHref(view.tag.path) : "/";
+      if (view.kind === "untagged") activeHref = "/?untagged=1";
+      document.querySelectorAll("aside a.nav-link, aside a.tag-link").forEach(function (link) {
+        var isActive = link.getAttribute("href") === activeHref;
+        link.classList.toggle("is-active", isActive);
+        if (isActive) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+      if (view.kind === "category") revealActiveTag(view.tag);
+    }
+
+    function updateTitle(view) {
+      document.title = view.title + " · " + model.siteName;
+    }
+
+    function renderView(view, requestedPage, scrollTop) {
+      if (loadObserver) {
+        loadObserver.disconnect();
+        loadObserver = null;
+      }
+      var sliced = pageSlice(view, requestedPage);
+      state = {
+        active: true,
+        view: view,
+        results: view.results,
+        page: sliced.page,
+        totalPages: view.totalPages,
+        from: view.from,
+      };
+      setActive(view);
+      updateTitle(view);
+      var main = document.getElementById("main");
+      if (!main) return false;
+      main.innerHTML =
+        headerHtml(view) +
+        renderList(sliced.items, view.from, view.emptyText) +
+        loadMoreHtml(view, sliced.page);
+      watchImages(main);
+      setupLoadMore();
+      if (scrollTop) window.scrollTo(0, 0);
+      return true;
+    }
+
+    function renderSearch(query) {
+      var view = buildView({ kind: "search", query: query });
+      var main = document.getElementById("main");
+      if (!main) return false;
+      var head = main.querySelector(".page-head");
+      var input = head ? head.querySelector("#q") : null;
+      if (!head || !input) {
+        window.location.href = searchHref(view.query);
+        return false;
+      }
+      if (loadObserver) {
+        loadObserver.disconnect();
+        loadObserver = null;
+      }
+      var sliced = pageSlice(view, 1);
+      state = {
+        active: true,
+        view: view,
+        results: view.results,
+        page: sliced.page,
+        totalPages: view.totalPages,
+        from: view.from,
+      };
+      setActive(view);
+      updateTitle(view);
+      var title = head.querySelector(".page-title");
+      var meta = head.querySelector(".page-meta");
+      if (title) title.textContent = view.heading;
+      if (meta) meta.textContent = view.meta;
+      var description = head.querySelector(".page-desc");
+      if (description) description.remove();
+      var sibling = head.nextElementSibling;
+      while (sibling) {
+        var next = sibling.nextElementSibling;
+        sibling.remove();
+        sibling = next;
+      }
+      main.insertAdjacentHTML(
+        "beforeend",
+        renderList(sliced.items, view.from, view.emptyText) + loadMoreHtml(view, sliced.page),
+      );
+      watchImages(main);
+      setupLoadMore();
+      return true;
+    }
+
+    function updateSearchUrl(query) {
+      var next = searchHref(query);
+      if (window.location.pathname + window.location.search !== next) {
+        window.history.replaceState({ pzz: true }, "", next);
+      }
+    }
+
+    function setupLoadMore() {
+      if (loadObserver) {
+        loadObserver.disconnect();
+        loadObserver = null;
+      }
+      var loadMore = document.querySelector("[data-load-more]");
+      var link = loadMore ? loadMore.querySelector("[data-load-more-link]") : null;
+      var status = loadMore ? loadMore.querySelector("[data-load-more-status]") : null;
+      if (!loadMore || !link) return;
+      var loading = false;
+      var observer = null;
+
+      function setStatus(text) {
+        if (status) status.textContent = text;
+      }
+
+      function finishControl() {
+        if (state.page < state.totalPages) {
+          link.setAttribute("href", withPage(state.from, state.page + 1));
+          loadMore.hidden = false;
+          setStatus("");
+          if (observer) {
+            observer.unobserve(loadMore);
+            observer.observe(loadMore);
+          }
+        } else {
+          if (observer) observer.disconnect();
+          loadMore.hidden = true;
+        }
+      }
+
+      function appendNextLocalPage() {
+        var nextPage = state.page + 1;
+        var items = state.results.slice((nextPage - 1) * PAGE_SIZE, nextPage * PAGE_SIZE);
+        state.page = nextPage;
+        var itemsList = document.querySelector("main .items");
+        if (itemsList && items.length > 0) {
+          var holder = document.createElement("div");
+          holder.innerHTML = items
+            .map(function (item) {
+              return renderRow(item, state.from);
+            })
+            .join("");
+          while (holder.firstElementChild) itemsList.appendChild(holder.firstElementChild);
+          watchImages(itemsList);
+        }
+      }
+
+      function loadNextNetwork(requestUrl) {
+        fetch(requestUrl.toString(), {
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+        })
+          .then(function (response) {
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            return response.json();
+          })
+          .then(function (payload) {
+            var itemsList = document.querySelector("main .items");
+            if (payload && typeof payload.html === "string" && payload.html && itemsList) {
+              var template = document.createElement("template");
+              template.innerHTML = payload.html;
+              var newList = template.content.querySelector(".items");
+              if (newList) {
+                while (newList.firstElementChild) itemsList.appendChild(newList.firstElementChild);
+              }
+              watchImages(itemsList);
+            }
+            var nextHref = payload && typeof payload.next === "string" ? payload.next : null;
+            loading = false;
+            link.removeAttribute("aria-busy");
+            if (nextHref) {
+              link.setAttribute("href", nextHref);
+              setStatus("");
+              if (observer) {
+                observer.unobserve(loadMore);
+                observer.observe(loadMore);
+              }
+            } else {
+              if (observer) observer.disconnect();
+              loadMore.hidden = true;
+            }
+          })
+          .catch(function () {
+            loading = false;
+            link.removeAttribute("aria-busy");
+            setStatus("Could not load more. Try again.");
+          });
+      }
+
+      function loadNext() {
+        if (loading) return;
+        if (state.active) {
+          if (state.page >= state.totalPages) return;
+          loading = true;
+          link.setAttribute("aria-busy", "true");
+          setStatus("Loading more…");
+          appendNextLocalPage();
+          loading = false;
+          link.removeAttribute("aria-busy");
+          finishControl();
+          return;
+        }
+        loading = true;
+        link.setAttribute("aria-busy", "true");
+        setStatus("Loading more…");
+        var requestUrl = new URL(link.getAttribute("href") || "", window.location.href);
+        requestUrl.searchParams.set("partial", "1");
+        loadNextNetwork(requestUrl);
+      }
+
+      link.addEventListener("click", function (event) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+          return;
+        }
+        event.preventDefault();
+        loadNext();
+      });
+
+      if ("IntersectionObserver" in window) {
+        observer = new IntersectionObserver(
+          function (entries) {
+            if (
+              entries.some(function (entry) {
+                return entry.isIntersecting;
+              })
+            ) {
+              loadNext();
+            }
+          },
+          { rootMargin: "600px 0px" },
+        );
+        loadObserver = observer;
+        observer.observe(loadMore);
+      }
+    }
+
+    function renderLocation(url, scrollTop) {
+      var route = parseRoute(url.href);
+      if (!route) return false;
+      var view = buildView(route);
+      return renderView(view, pageFromUrl(url), scrollTop);
+    }
+
+    // Sync the initial state with the server-rendered page (including ?page=N).
+    var initialRoute = parseRoute(window.location.href);
+    if (initialRoute) {
+      var initialView = buildView(initialRoute);
+      var initialSlice = pageSlice(initialView, pageFromUrl(initialRoute.url));
+      state = {
+        active: true,
+        view: initialView,
+        results: initialView.results,
+        page: initialSlice.page,
+        totalPages: initialView.totalPages,
+        from: initialView.from,
+      };
+    }
+    setupLoadMore();
+
+    document.addEventListener("click", function (event) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
         return;
       }
+      var target = event.target;
+      var link = target && typeof target.closest === "function" ? target.closest("a[href]") : null;
+      if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+      var href = link.getAttribute("href") || "";
+      if (href.charAt(0) !== "/") return;
+      var url;
+      try {
+        url = new URL(href, window.location.origin);
+      } catch (error) {
+        return;
+      }
+      if (url.origin !== window.location.origin) return;
+      var route = parseRoute(url.href);
+      if (!route) return;
       event.preventDefault();
-      loadNext();
+      window.history.pushState({ pzz: true }, "", url.pathname + url.search);
+      renderLocation(url, true);
     });
 
-    if ("IntersectionObserver" in window) {
-      observer = new IntersectionObserver(
-        function (entries) {
-          if (
-            entries.some(function (entry) {
-              return entry.isIntersecting;
-            })
-          ) {
-            loadNext();
-          }
-        },
-        { rootMargin: "600px 0px" }
-      );
-      observer.observe(loadMore);
-    }
+    document.addEventListener("input", function (event) {
+      var target = event.target;
+      if (!target || target.id !== "q") return;
+      var query = String(target.value || "").trim();
+      updateSearchUrl(query);
+      renderSearch(query);
+    });
+
+    document.addEventListener("submit", function (event) {
+      var form = event.target;
+      if (!form || !form.classList || !form.classList.contains("search-form")) return;
+      event.preventDefault();
+      var input = form.querySelector("#q");
+      var query = input ? String(input.value || "").trim() : "";
+      var onSearch = window.location.pathname === "/search";
+      if (!onSearch) {
+        window.history.pushState({ pzz: true }, "", searchHref(query));
+        renderSearch(query);
+        window.scrollTo(0, 0);
+      } else {
+        updateSearchUrl(query);
+        renderSearch(query);
+      }
+    });
+
+    window.addEventListener("popstate", function () {
+      var route = parseRoute(window.location.href);
+      if (!route) {
+        window.location.reload();
+        return;
+      }
+      var view = buildView(route);
+      var input = document.querySelector(".search-input");
+      if (view.kind === "search" && input) {
+        input.value = view.query;
+      }
+      renderView(view, pageFromUrl(route.url), false);
+    });
   }
 })();
