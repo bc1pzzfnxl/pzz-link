@@ -75,18 +75,111 @@
 
   // Show an inline placeholder instead of removing media when an image fails.
   // Event listeners stay in this file (no inline handlers) to respect the CSP.
-  function watchImage(image, containerSelector, brokenClass) {
+  function watchImage(image, containerSelector) {
     function markBroken() {
       var frame = image.closest(containerSelector);
-      if (frame) frame.classList.add(brokenClass);
+      if (frame) frame.classList.add("is-broken");
     }
+    if (image.getAttribute("data-watch-image") === "1") return;
+    image.setAttribute("data-watch-image", "1");
     if (image.complete && image.naturalWidth === 0) markBroken();
     else image.addEventListener("error", markBroken);
   }
-  document.querySelectorAll("img.item-thumb-img").forEach(function (image) {
-    watchImage(image, ".item-thumb", "is-broken");
-  });
-  document.querySelectorAll("img.detail-img").forEach(function (image) {
-    watchImage(image, ".detail-image", "is-broken");
-  });
+  function watchImages(scope) {
+    var container = scope || document;
+    container.querySelectorAll("img.item-thumb-img").forEach(function (image) {
+      watchImage(image, ".item-thumb");
+    });
+    container.querySelectorAll("img.detail-img").forEach(function (image) {
+      watchImage(image, ".detail-image");
+    });
+  }
+  watchImages(document);
+
+  // Progressive infinite scroll: append the next page as the "Load more"
+  // control approaches the viewport. The link remains a working fallback without JS.
+  var loadMore = document.querySelector("[data-load-more]");
+  var loadMoreLink = loadMore ? loadMore.querySelector("[data-load-more-link]") : null;
+  var loadMoreStatus = loadMore ? loadMore.querySelector("[data-load-more-status]") : null;
+  var itemsList = document.querySelector(".items");
+  if (loadMore && loadMoreLink && itemsList) {
+    var loading = false;
+    var nextHref = loadMoreLink.getAttribute("href");
+    var observer = null;
+
+    var setStatus = function (text) {
+      if (loadMoreStatus) loadMoreStatus.textContent = text;
+    };
+
+    var loadNext = function () {
+      if (loading || !nextHref) return;
+      loading = true;
+      loadMoreLink.setAttribute("aria-busy", "true");
+      setStatus("Loading more…");
+      var requestUrl = new URL(nextHref, window.location.href);
+      requestUrl.searchParams.set("partial", "1");
+      fetch(requestUrl.toString(), {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+      })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (payload) {
+          if (payload && typeof payload.html === "string" && payload.html) {
+            var template = document.createElement("template");
+            template.innerHTML = payload.html;
+            var newList = template.content.querySelector(".items");
+            if (newList) {
+              while (newList.firstElementChild) itemsList.appendChild(newList.firstElementChild);
+            }
+            watchImages(itemsList);
+          }
+          nextHref = payload && typeof payload.next === "string" ? payload.next : null;
+          loading = false;
+          loadMoreLink.removeAttribute("aria-busy");
+          if (nextHref) {
+            loadMoreLink.setAttribute("href", nextHref);
+            setStatus("");
+            if (observer) {
+              observer.unobserve(loadMore);
+              observer.observe(loadMore);
+            }
+          } else {
+            if (observer) observer.disconnect();
+            loadMore.hidden = true;
+          }
+        })
+        .catch(function () {
+          loading = false;
+          loadMoreLink.removeAttribute("aria-busy");
+          setStatus("Could not load more. Try again.");
+        });
+    };
+
+    loadMoreLink.addEventListener("click", function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+        return;
+      }
+      event.preventDefault();
+      loadNext();
+    });
+
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver(
+        function (entries) {
+          if (
+            entries.some(function (entry) {
+              return entry.isIntersecting;
+            })
+          ) {
+            loadNext();
+          }
+        },
+        { rootMargin: "600px 0px" }
+      );
+      observer.observe(loadMore);
+    }
+  }
 })();

@@ -45,6 +45,10 @@ describe("web viewer pages", () => {
       expect(html).toContain('href="/tag/Dev/Tooling/Local%20Dev"');
       expect(html).toContain("Pinned");
       expect(html).toContain("Categories");
+      expect(html).toContain("tag-dot tag-color-green");
+      expect(html).toContain("tag-dot tag-color-yellow");
+      expect(html).toContain("tag-dot tag-color-aqua");
+      expect(html).toContain("tag-dot tag-color-red");
       expect(html).toContain("Untagged");
       expect(html).toContain("Read only");
       expect(countClass(html, "item")).toBe(5);
@@ -79,7 +83,7 @@ describe("web viewer pages", () => {
       const html = await response.text();
       expect(countClass(html, "item")).toBe(1);
       expect(html).toContain("Untagged item");
-      expect(html).toContain("1 bookmark · Page 1 of 1");
+      expect(html).toContain("1 bookmark");
       expect(html).toMatch(
         /href="\/\?untagged=1"[^>]*aria-current="page"|href="\/\?untagged=1"[\s\S]*?is-active/,
       );
@@ -120,6 +124,12 @@ describe("web viewer pages", () => {
       const ambiguousBare = await app.request("/tag/DB");
       expect(ambiguousBare.status).toBe(200);
       expect(countClass(await ambiguousBare.text(), "item")).toBe(1);
+
+      const partial = await app.request("/tag/Dev?partial=1");
+      expect(partial.headers.get("content-type")).toContain("application/json");
+      const partialPayload = (await partial.json()) as { html: string; next: string | null };
+      expect(partialPayload.next).toBeNull();
+      expect(countClass(partialPayload.html, "item")).toBe(2);
     });
   });
 
@@ -143,6 +153,13 @@ describe("web viewer pages", () => {
 
       const none = await app.request("/search?q=zzzzzz");
       expect(await none.text()).toContain("No results.");
+
+      const partial = await app.request("/search?q=pixel&partial=1");
+      expect(partial.headers.get("content-type")).toContain("application/json");
+      const partialPayload = (await partial.json()) as { html: string; next: string | null };
+      expect(partialPayload.next).toBeNull();
+      expect(countClass(partialPayload.html, "item")).toBe(1);
+      expect(partialPayload.html).toContain("Design Font");
     });
   });
 
@@ -203,7 +220,7 @@ describe("web viewer pages", () => {
     });
   });
 
-  test("pagination caps pages at 50 rows and clamps out-of-range page numbers", async () => {
+  test("infinite-scroll pages cap at 50 rows and expose partial fragments", async () => {
     await withWeb(async ({ app, fixture }) => {
       for (let index = 0; index < 55; index += 1) {
         insertItem(
@@ -221,22 +238,41 @@ describe("web viewer pages", () => {
       const page1 = await app.request("/");
       const html1 = await page1.text();
       expect(countClass(html1, "item")).toBe(50);
+      expect(html1).toContain("60 bookmarks");
+      expect(html1).toContain("data-load-more-link");
       expect(html1).toContain('href="/?page=2"');
-      expect(html1).toContain("60 bookmarks · Page 1 of 2");
+      expect(html1).toContain("Load more (10 more)");
+      expect(html1).not.toContain('class="pager"');
+
+      const partial1 = await app.request("/?page=1&partial=1");
+      expect(partial1.status).toBe(200);
+      expect(partial1.headers.get("content-type")).toContain("application/json");
+      expect(partial1.headers.get("cache-control")).toBe("no-store");
+      const payload1 = (await partial1.json()) as { html: string; next: string | null };
+      expect(payload1.next).toBe("/?page=2");
+      expect(countClass(payload1.html, "item")).toBe(50);
+
+      const partial2 = await app.request("/?page=2&partial=1");
+      const payload2 = (await partial2.json()) as { html: string; next: string | null };
+      expect(payload2.next).toBeNull();
+      expect(countClass(payload2.html, "item")).toBe(10);
 
       const page2 = await app.request("/?page=2");
       const html2 = await page2.text();
       expect(countClass(html2, "item")).toBe(10);
-      expect(html2).toContain("60 bookmarks · Page 2 of 2");
-      expect(html2).toContain('href="/"');
+      expect(html2).toContain("60 bookmarks");
+      expect(html2).not.toContain("data-load-more");
 
       const far = await app.request("/?page=999");
       const farHtml = await far.text();
-      expect(farHtml).toContain("60 bookmarks · Page 2 of 2");
+      expect(farHtml).toContain("60 bookmarks");
       expect(countClass(farHtml, "item")).toBe(10);
 
       const bad = await app.request("/?page=abc");
-      expect(await bad.text()).toContain("60 bookmarks · Page 1 of 2");
+      const badHtml = await bad.text();
+      expect(badHtml).toContain("60 bookmarks");
+      expect(countClass(badHtml, "item")).toBe(50);
+      expect(badHtml).toContain('href="/?page=2"');
     });
   });
 });
@@ -276,6 +312,8 @@ describe("web viewer read-only guarantees", () => {
       expect(cssText).toContain("Geist Serif");
       expect(cssText).toContain("Geist Pixel");
       expect(cssText).toContain(".item-thumb");
+      expect(cssText).toContain(".tag-dot");
+      expect(cssText).toContain(".load-more-btn");
       expect(cssText).not.toContain("Departure");
 
       for (const [path, minimumBytes] of [

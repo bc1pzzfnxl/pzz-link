@@ -8,9 +8,9 @@ Built with Bun, Hono and SQLite — no client framework, no build step. All inte
 
 ## Features
 
-- **View-only web app** — server-rendered HTML, compact list with bookmark thumbnails, detail pages, search, pagination. No mutation endpoints exist; every non-GET method answers `405`.
+- **View-only web app** — server-rendered HTML, compact full-width list with bookmark thumbnails, detail pages, search and progressive infinite scroll (`Load more` fallback without JS). No mutation endpoints exist; every non-GET method answers `405`.
 - **Bookmark thumbnails** — the list shows each bookmark's image (up to 88×56 px) with a dashed placeholder when a fetch fails; detail pages show a 16:9 preview. Image URLs are versioned by `updated_at` so updates through MCP appear immediately instead of waiting out the browser cache.
-- **Always-on category sidebar** — full tag tree with collapsible folders (`<details>`), pinned roots first, distinct bookmark counts per subtree, remembered open/closed state, mobile drawer.
+- **Always-on category sidebar** — full tag tree with collapsible folders (`<details>`), colored tag dots (Faved tag colors, light/dark-safe), pinned roots first, distinct bookmark counts per subtree, remembered open/closed state, mobile drawer.
 - **Readable type system** — Geist Serif display titles, Geist Sans body at 16px with capped measures, Geist Mono for dates, domains, counts and labels, Geist Pixel only for the wordmark; all four variable fonts self-hosted as woff2.
 - **PZZ Link MCP, two surfaces** — Streamable HTTP with stateful sessions and SSE responses. The **private** endpoint exposes all 18 tools, requires `PZZ_LINK_MCP_TOKEN`, and gates writes behind `PZZ_LINK_MCP_ENABLE_WRITE`; it is compatible with the historical `faved-mcp` client contract (same input schemas, `{ok, data}` envelope and most tool names; the status tool is `pzz_link_status`). The optional **public** endpoint requires no token, exposes 9 read-only data tools, uses a `query_only` SQLite connection, and never exposes write tools or `fetch_url_metadata`. Writes go straight to SQLite in transactions.
 - **Keeps your library** — opens an existing `faved.db` in place and reuses the `img/<item_id>/<md5(url)>.<ext>` image cache. No migration, no export/import step.

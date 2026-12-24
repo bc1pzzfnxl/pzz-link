@@ -4,6 +4,11 @@ All notable changes to pzz-link are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- **Progressive infinite scroll**: bookmark lists load the next 50-row page automatically as the reader approaches the `Load more` control (JSON partial fragments, live status, error retry; the link remains a no-JS fallback and `?page=N` deep links still work).
+- **Tag color dots**: Faved tag colors (`gray`, `green`, `red`, `yellow`, `aqua`, `white`, `black`) are shown beside sidebar categories and in tag chips, with light/dark-safe semantic tokens.
+
 ### Fixed
 
 - **Responsive bookmark lists**: list headers, bookmark rows and pagination now span the full available width beside the sidebar and align to shared edges (fixing the centered header vs. left-capped list mismatch on desktop). Detail pages keep a readable 760px measure. Narrow viewports get tighter padding, smaller thumbnails and wrapping pagination without horizontal overflow.

@@ -1,5 +1,6 @@
 /** @jsxImportSource hono/jsx */
 import type { AppConfig } from "../config.ts";
+import { TAG_COLORS } from "../domain/time.ts";
 import type { Collection, CompactItem, FullItem, TagRow } from "../domain/types.ts";
 import { displayHost } from "../domain/url.ts";
 
@@ -92,6 +93,33 @@ export function buildSidebarModel(
   };
 }
 
+function tagColorClass(color: string): string {
+  const valid = (TAG_COLORS as readonly string[]).includes(color) ? color : "gray";
+  return `tag-color-${valid}`;
+}
+
+function TagDot({ color }: { color: string }) {
+  return <span class={`tag-dot ${tagColorClass(color)}`} aria-hidden="true" />;
+}
+
+function TagChip({
+  tagId,
+  path,
+  collection,
+}: {
+  tagId: number;
+  path: string;
+  collection: Collection;
+}) {
+  const color = collection.tags.get(tagId)?.color ?? "gray";
+  return (
+    <a class="tag-chip" href={tagHref(path)}>
+      <TagDot color={color} />
+      <span>{path}</span>
+    </a>
+  );
+}
+
 function TagBranch({ tagId, model }: { tagId: number; model: SidebarModel }) {
   const tag = model.collection.tags.get(tagId) as TagRow;
   const path = model.collection.paths.get(tagId) ?? tag.title;
@@ -104,7 +132,10 @@ function TagBranch({ tagId, model }: { tagId: number; model: SidebarModel }) {
       href={tagHref(path)}
       aria-current={isActive ? "page" : undefined}
     >
-      <span class="tag-title">{tag.title}</span>
+      <span class="tag-label">
+        <TagDot color={tag.color} />
+        <span class="tag-title">{tag.title}</span>
+      </span>
       <span class="count">{count}</span>
     </a>
   );
@@ -382,9 +413,12 @@ export function BookmarkRow({
           {item.tag_ids.map((tagId, index) => {
             const path = collection.paths.get(tagId) ?? String(tagId);
             return (
-              <a key={tagId} class="tag-chip" href={tagHref(path)}>
-                {item.tag_paths[index] ?? path}
-              </a>
+              <TagChip
+                key={tagId}
+                tagId={tagId}
+                path={item.tag_paths[index] ?? path}
+                collection={collection}
+              />
             );
           })}
         </div>
@@ -417,36 +451,16 @@ export function BookmarkList({
   );
 }
 
-export function Pagination({
-  page,
-  totalPages,
-  hrefFor,
-}: {
-  page: number;
-  totalPages: number;
-  hrefFor: (page: number) => string;
-}) {
-  if (totalPages <= 1) return null;
+export function LoadMore({ nextHref, remaining }: { nextHref: string | null; remaining: number }) {
+  if (!nextHref) return null;
+  const label = remaining > 0 ? ` (${remaining} more)` : "";
   return (
-    <nav class="pager" aria-label="Pagination">
-      {page > 1 ? (
-        <a class="pager-link" href={hrefFor(page - 1)} rel="prev">
-          ← Previous
-        </a>
-      ) : (
-        <span class="pager-link is-disabled">← Previous</span>
-      )}
-      <span class="pager-status">
-        Page {page} of {totalPages}
-      </span>
-      {page < totalPages ? (
-        <a class="pager-link" href={hrefFor(page + 1)} rel="next">
-          Next →
-        </a>
-      ) : (
-        <span class="pager-link is-disabled">Next →</span>
-      )}
-    </nav>
+    <div class="load-more" data-load-more>
+      <a class="load-more-btn" href={nextHref} rel="next" data-load-more-link>
+        Load more{label}
+      </a>
+      <p class="load-more-status" role="status" aria-live="polite" data-load-more-status />
+    </div>
   );
 }
 
@@ -498,9 +512,12 @@ export function DetailView({
           {item.tag_ids.map((tagId, index) => {
             const path = collection.paths.get(tagId) ?? String(tagId);
             return (
-              <a key={tagId} class="tag-chip" href={tagHref(path)}>
-                {item.tag_paths[index] ?? path}
-              </a>
+              <TagChip
+                key={tagId}
+                tagId={tagId}
+                path={item.tag_paths[index] ?? path}
+                collection={collection}
+              />
             );
           })}
         </div>

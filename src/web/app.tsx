@@ -14,9 +14,9 @@ import {
   Layout,
   ListHeader,
   type ListItem,
+  LoadMore,
   NotFoundView,
   PAGE_SIZE,
-  Pagination,
   pageHref,
 } from "./views.tsx";
 
@@ -91,6 +91,22 @@ function htmlResponse(node: unknown, status = 200): Response {
   });
 }
 
+function partialListResponse(
+  items: ListItem[],
+  collection: Collection,
+  from: string,
+  nextHref: string | null,
+): Response {
+  const html = String(<BookmarkList items={items} collection={collection} from={from} />);
+  return new Response(JSON.stringify({ html, next: nextHref }), {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...SECURITY_HEADERS,
+    },
+  });
+}
+
 function requestedPage(value: string | undefined): number {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
@@ -144,10 +160,14 @@ export function createWebApp(ctx: WebContext): Hono {
       requested,
     );
     const params = untagged ? { untagged: "1" } : {};
-    const from = pageHref("/", params, page);
+    const from = pageHref("/", params, 1);
+    const nextHref = page < totalPages ? pageHref("/", params, page + 1) : null;
+    if (url.searchParams.get("partial") === "1") {
+      return partialListResponse(pageItems, collection, from, nextHref);
+    }
     const model = buildSidebarModel(collection, null, untagged);
     const heading = untagged ? "Untagged" : "All bookmarks";
-    const meta = `${total} bookmark${total === 1 ? "" : "s"} · Page ${page} of ${totalPages}`;
+    const meta = `${total} bookmark${total === 1 ? "" : "s"}`;
     return htmlResponse(
       <Layout
         config={config}
@@ -157,11 +177,7 @@ export function createWebApp(ctx: WebContext): Hono {
       >
         <ListHeader heading={heading} meta={meta} />
         <BookmarkList items={pageItems} collection={collection} from={from} />
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          hrefFor={(next) => pageHref("/", params, next)}
-        />
+        <LoadMore nextHref={nextHref} remaining={Math.max(0, total - page * PAGE_SIZE)} />
       </Layout>,
     );
   });
@@ -197,10 +213,15 @@ export function createWebApp(ctx: WebContext): Hono {
       filtered.map((item) => ({ ...compactItem(item, collection.paths), image: item.image })),
       requested,
     );
-    const from = pageHref(`/tag/${path.split("/").map(encodeURIComponent).join("/")}`, {}, page);
+    const basePath = `/tag/${path.split("/").map(encodeURIComponent).join("/")}`;
+    const from = basePath;
+    const nextHref = page < totalPages ? pageHref(basePath, {}, page + 1) : null;
+    if (c.req.query("partial") === "1") {
+      return partialListResponse(pageItems, collection, from, nextHref);
+    }
     const model = buildSidebarModel(collection, activeTagId);
     const heading = path.split("/").join(" / ");
-    const meta = `${total} bookmark${total === 1 ? "" : "s"} in this folder · Page ${page} of ${totalPages}`;
+    const meta = `${total} bookmark${total === 1 ? "" : "s"} in this folder`;
     return htmlResponse(
       <Layout
         config={config}
@@ -210,13 +231,7 @@ export function createWebApp(ctx: WebContext): Hono {
       >
         <ListHeader heading={heading} meta={meta} description={tag?.description || undefined} />
         <BookmarkList items={pageItems} collection={collection} from={from} />
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          hrefFor={(next) =>
-            pageHref(`/tag/${path.split("/").map(encodeURIComponent).join("/")}`, {}, next)
-          }
-        />
+        <LoadMore nextHref={nextHref} remaining={Math.max(0, total - page * PAGE_SIZE)} />
       </Layout>,
     );
   });
@@ -228,9 +243,14 @@ export function createWebApp(ctx: WebContext): Hono {
     const model = buildSidebarModel(collection, null);
     const results = searchResults(collection, query);
     const { page, totalPages, pageItems, total } = pageSlice(results, requested);
-    const from = pageHref("/search", { q: query }, page);
+    const from = pageHref("/search", { q: query }, 1);
+    const nextHref =
+      query && page < totalPages ? pageHref("/search", { q: query }, page + 1) : null;
+    if (query && c.req.query("partial") === "1") {
+      return partialListResponse(pageItems, collection, from, nextHref);
+    }
     const meta = query
-      ? `${total} result${total === 1 ? "" : "s"} for “${query}” · Page ${page} of ${totalPages}`
+      ? `${total} result${total === 1 ? "" : "s"} for “${query}”`
       : "Type a keyword to search titles, descriptions, notes and URLs.";
     return htmlResponse(
       <Layout
@@ -248,11 +268,7 @@ export function createWebApp(ctx: WebContext): Hono {
               from={from}
               emptyText="No results."
             />
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              hrefFor={(next) => pageHref("/search", { q: query }, next)}
-            />
+            <LoadMore nextHref={nextHref} remaining={Math.max(0, total - page * PAGE_SIZE)} />
           </>
         ) : (
           <p class="empty">No search yet.</p>
