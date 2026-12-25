@@ -14,6 +14,7 @@ All notable changes to pzz-link are documented here. Format follows [Keep a Chan
 ### Changed
 
 - **Lowercase `pzz-link` branding**: the default `SITE_NAME`, wordmark, page titles, docs and MCP server name (`pzz-link MCP`) now use lowercase `pzz-link`, matching the repository name and the other `pzz-*` projects.
+- **Fresh viewer screenshot**: the README screenshot was regenerated with the current UI, lowercase wordmark/footer and taxonomy paths from the 2026-12-25 migration (`Design/Typography`, `Dev/Framework/Backend`, `Dev/Libraries/Backend`, `AI/Agents/Infrastructure`, `SelfHosted/Platform`, ...), and renamed to `docs/assets/screenshot-viewer.png` to bypass cached old images.
 
 ### Fixed
 
