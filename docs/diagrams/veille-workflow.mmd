@@ -1,0 +1,28 @@
+---
+title: "Hermes Agent + pzz-link: IT watch workflow"
+---
+flowchart LR
+  accTitle: Hermes Agent + pzz-link: IT watch workflow
+  accDescr: Links sent in chat are deduplicated, enriched and classified by Hermes Agent through the private pzz-link MCP; the viewer remains read-only.
+  subgraph S1["1 · Capture"]
+    A["You<br/>chat · Discord #link"]
+  end
+  subgraph S2["2 · Hermes Agent"]
+    B["pzz-link-triage skill<br/>dedupe · metadata · image<br/>curious keywords<br/>offline helper"]
+  end
+  subgraph S3["3 · Write path"]
+    C["pzz-link private MCP<br/>bearer token + write gate<br/>mcp__pzz_link__* tools"]
+  end
+  subgraph S4["4 · Store"]
+    D[("SQLite + image cache<br/>Faved schema untouched")]
+  end
+  subgraph S5["5 · Read"]
+    E["pzz-link viewer<br/>search · tags · thumbnails"]
+    F["Optional public MCP<br/>9 read-only tools"]
+  end
+  A -->|"links + context"| B
+  B -->|"add · update · tag"| C
+  C -->|"transactional writes"| D
+  D -->|"readonly + query_only"| E
+  D --> F
+  E -->|"browse + rediscover"| A

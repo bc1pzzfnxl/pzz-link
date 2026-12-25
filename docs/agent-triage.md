@@ -4,26 +4,9 @@ pzz-link is a read-only bookmark viewer with a private, write-capable MCP server
 
 This guide describes the reference setup used with Hermes Agent (Nous Research), but the workflow is agent-agnostic: any MCP client that can call the private tools can do the same steps.
 
-```mermaid
-sequenceDiagram
-    actor You
-    participant Agent as Agent (e.g. Hermes Agent)
-    participant Helper as Offline triage helper
-    participant MCP as pzz-link private MCP
-    participant DB as SQLite + image cache
-    participant Viewer as Read-only viewer
+![Hermes Agent + pzz-link veille workflow](assets/veille-workflow.svg)
 
-    You->>Agent: Message containing one or more URLs
-    Agent->>Helper: extract / suggest / validate (optional, offline)
-    Helper-->>Agent: Candidate tag paths and warnings
-    Agent->>MCP: get_bookmark, search_bookmarks, fetch_url_metadata
-    MCP-->>Agent: Existing record, metadata, candidates
-    Agent->>MCP: add_bookmark / update_bookmark / tag_bookmarks
-    MCP->>DB: Transactional write (bearer token + write gate)
-    You->>Viewer: Open or refresh the page
-    Viewer->>DB: Read-only query
-    DB-->>Viewer: Bookmarks, tags, thumbnails
-```
+*Horizontal workflow diagram rendered with Pele from [diagrams/veille-workflow.mmd](diagrams/veille-workflow.mmd) (source).*
 
 The viewer never exposes `/mcp`, never writes to SQLite and has no mutation routes. The private MCP is the only write path, requires `PZZ_LINK_MCP_TOKEN`, and writes are disabled unless `PZZ_LINK_MCP_ENABLE_WRITE=true` is set. An optional public MCP endpoint (`PZZ_LINK_MCP_PUBLIC_ENABLED=false` by default) is read-only, token-free, and never receives write tools or `fetch_url_metadata`.
 
