@@ -14,7 +14,7 @@ ENV NODE_ENV=production \
     PZZ_LINK_MCP_PORT=8090 \
     PZZ_LINK_DB_PATH=/data/faved.db \
     PZZ_LINK_IMAGE_DIR=/data/img \
-    SITE_NAME="PZZ Link"
+    SITE_NAME="pzz-link"
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json bun.lock ./

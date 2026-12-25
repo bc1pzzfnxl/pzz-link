@@ -1,39 +1,39 @@
 # ORM and Rocicorp audit — Drizzle, Prisma, Zero and related projects
 
 - Date: 2026-12-24
-- Scope: Drizzle ORM vs Prisma performance/fit for PZZ Link (Bun + `bun:sqlite` + existing Faved schema), and a review of `https://github.com/rocicorp` projects (mono, Zero, Replicache, zero-sqlite3, zero-sqlite3-related tools).
-- Status: assessment only; no ORM or sync engine is added to PZZ Link.
+- Scope: Drizzle ORM vs Prisma performance/fit for pzz-link (Bun + `bun:sqlite` + existing Faved schema), and a review of `https://github.com/rocicorp` projects (mono, Zero, Replicache, zero-sqlite3, zero-sqlite3-related tools).
+- Status: assessment only; no ORM or sync engine is added to pzz-link.
 
 ## Executive summary
 
-- **Rocicorp** is best known for **Zero** and **Replicache**. Zero is a realtime sync engine: a Postgres-backed `zero-cache` server keeps a SQLite read replica and streams incremental query results to a client-side store; it is not an embedded SQLite replacement or an ORM for PZZ Link.
-- **None of the Rocicorp stack is a good fit for PZZ Link as it exists today.** PZZ Link is a single-process Bun app with an existing SQLite/Faved database, a read-only SSR viewer and MCP writes. Zero requires Postgres, a separate `zero-cache` service and a client sync layer. `zero-sqlite3` is a Node `better-sqlite3` fork against the experimental SQLite `bedrock` branch; PZZ Link uses Bun's built-in native SQLite and does not need concurrent writers.
-- **Do not add an ORM to PZZ Link's core path now.** The data layer is already small, synchronous and fast (`bun:sqlite`); an ORM adds a schema definition/codegen layer over a schema that must remain Faved-compatible.
+- **Rocicorp** is best known for **Zero** and **Replicache**. Zero is a realtime sync engine: a Postgres-backed `zero-cache` server keeps a SQLite read replica and streams incremental query results to a client-side store; it is not an embedded SQLite replacement or an ORM for pzz-link.
+- **None of the Rocicorp stack is a good fit for pzz-link as it exists today.** pzz-link is a single-process Bun app with an existing SQLite/Faved database, a read-only SSR viewer and MCP writes. Zero requires Postgres, a separate `zero-cache` service and a client sync layer. `zero-sqlite3` is a Node `better-sqlite3` fork against the experimental SQLite `bedrock` branch; pzz-link uses Bun's built-in native SQLite and does not need concurrent writers.
+- **Do not add an ORM to pzz-link's core path now.** The data layer is already small, synchronous and fast (`bun:sqlite`); an ORM adds a schema definition/codegen layer over a schema that must remain Faved-compatible.
 - If a typed query layer is wanted later, **Drizzle is the only sensible choice for Bun + SQLite**: it works directly with `drizzle-orm/bun-sqlite` and the existing `bun:sqlite` connection, has negligible runtime dependencies and no codegen requirement. **Prisma is not recommended here**: on Bun with SQLite, Prisma's documented path uses `@prisma/adapter-libsql` (extra libSQL driver) rather than `bun:sqlite`, plus generated client files and a schema/migration workflow; it is slower and heavier in our local measurement.
-- The most interesting borrowing from Rocicorp is **ideas/tooling**, not dependencies: SQLite query/statement diagnostics (`EXPLAIN QUERY PLAN`/`PRAGMA optimize`, inspired by `zero-sqlite3`'s `stmt_scanstatus`), and possibly Zero only if PZZ Link later needs live/offline multi-client sync (which would require a Postgres + zero-cache architecture change).
+- The most interesting borrowing from Rocicorp is **ideas/tooling**, not dependencies: SQLite query/statement diagnostics (`EXPLAIN QUERY PLAN`/`PRAGMA optimize`, inspired by `zero-sqlite3`'s `stmt_scanstatus`), and possibly Zero only if pzz-link later needs live/offline multi-client sync (which would require a Postgres + zero-cache architecture change).
 
 ## Rocicorp repositories review (checked 2026-12-24)
 
-| Repository | What it is | Status / license | Relevance to PZZ Link |
+| Repository | What it is | Status / license | Relevance to pzz-link |
 |---|---|---|---|
 | [`rocicorp/mono`](https://github.com/rocicorp/mono) | Monorepo for **Zero** and **Replicache**: `packages/zero-client`, `packages/zero-cache`, `packages/zql` (IVM query engine), `packages/zqlite` (SQLite source provider, depends on `@rocicorp/zero-sqlite3`), apps/examples (`zbugs`, `ztunes`, etc.) | Active, Apache-2.0; some tests/source not published in the public repo (README notes zero-cache/zqlite tests were removed Sept 2026) | Architecture inspiration only; heavy stack |
 | **Zero** (`zero.rocicorp.dev`, inside `mono`) | Client sync engine: `zero-cache` replicates Postgres to a SQLite replica; `zero-client` holds active query rows locally; ZQL queries run locally first then authoritatively via a server query endpoint; mutations use server-side mutators; WebSocket sync; incremental view maintenance | Reached 1.0 in June 2026 per InfoQ; active | Only for a future live/offline UI or multi-client synced app. Requires PostgreSQL + `zero-cache` service(s), not SQLite-only |
 | [`rocicorp/replicache`](https://github.com/rocicorp/replicache) | Realtime sync library, predecessor to Zero | Archived/legacy (last push 2022 in public repo); Zero supersedes it | Do not adopt for new work |
-| [`rocicorp/zero-sqlite3`](https://github.com/rocicorp/zero-sqlite3) | Fork of `better-sqlite3` built against SQLite's `bedrock` branch: enables `begin concurrent`, adds CLI, `stmt_scanstatus`, removes loadable extensions; Node.js 22/24/26 | Active (Dec 2026), MIT; npm `@rocicorp/zero-sqlite3` | Not compatible with PZZ Link's Bun-native `bun:sqlite`; single-writer app does not need `BEGIN CONCURRENT`. `stmt_scanstatus`/query diagnostics are useful ideas |
+| [`rocicorp/zero-sqlite3`](https://github.com/rocicorp/zero-sqlite3) | Fork of `better-sqlite3` built against SQLite's `bedrock` branch: enables `begin concurrent`, adds CLI, `stmt_scanstatus`, removes loadable extensions; Node.js 22/24/26 | Active (Dec 2026), MIT; npm `@rocicorp/zero-sqlite3` | Not compatible with pzz-link's Bun-native `bun:sqlite`; single-writer app does not need `BEGIN CONCURRENT`. `stmt_scanstatus`/query diagnostics are useful ideas |
 | `zqlite` (`rocicorp/mono/packages/zqlite`) | Server-side SQLite source provider for ZQL, using `@rocicorp/zero-sqlite3` | Private workspace package | Only relevant with Zero |
 | [`rocicorp/drizzle-zero`](https://github.com/rocicorp/drizzle-zero) | Generate Zero schema definitions from Drizzle ORM schemas | Active, Apache-2.0 | Only relevant if adopting Zero; shows Drizzle as the favored Zero companion |
 | [`rocicorp/prisma-zero`](https://github.com/rocicorp/prisma-zero) | Generate Zero schemas from Prisma schemas (Prisma generator) | Active, Apache-2.0 | Only relevant if adopting Zero + Prisma |
-| [`rocicorp/zero-skills`](https://github.com/rocicorp/zero-skills) | Agent skills for Zero users | Active, Apache-2.0 | Not needed for PZZ Link; Zero-specific |
-| [`rocicorp/zero-virtual`](https://github.com/rocicorp/zero-virtual) | Infinite virtual scroller for Zero | Active | Not applicable to PZZ Link's SSR paginated viewer (no client framework) |
+| [`rocicorp/zero-skills`](https://github.com/rocicorp/zero-skills) | Agent skills for Zero users | Active, Apache-2.0 | Not needed for pzz-link; Zero-specific |
+| [`rocicorp/zero-virtual`](https://github.com/rocicorp/zero-virtual) | Infinite virtual scroller for Zero | Active | Not applicable to pzz-link's SSR paginated viewer (no client framework) |
 | [`rocicorp/fractional-indexing`](https://github.com/rocicorp/fractional-indexing) | Fractional indexing utility for ordering items | Active, popular utility | Interesting only if manual bookmark ordering is added later; Faved schema has no order column and stays untouched |
-| [`rocicorp/undo`](https://github.com/rocicorp/undo), [`lock`](https://github.com/rocicorp/lock), [`logger`](https://github.com/rocicorp/logger), `compare-utf8` | Small utilities used by Zero/Replicache | Active/archived as noted | Not needed by PZZ Link's simpler single-process model |
+| [`rocicorp/undo`](https://github.com/rocicorp/undo), [`lock`](https://github.com/rocicorp/lock), [`logger`](https://github.com/rocicorp/logger), `compare-utf8` | Small utilities used by Zero/Replicache | Active/archived as noted | Not needed by pzz-link's simpler single-process model |
 | Other repos (`reflect-*`, `hello-zero*`, `ztunes`, `zslack`, `zero-music`, etc.) | Demos, samples, archived experiments | Mostly samples/archived | No direct addition |
 
 ### Zero architecture in one paragraph
 
-A Zero app defines ZQL queries and mutators. `zero-cache` (Node service) receives Postgres logical replication, maintains a SQLite replica (`zero.db`, hence `zqlite`/`zero-sqlite3`), and serves ZQL query results over WebSockets. The browser/client runs its own store, answers queries locally first for instant UI, then applies authoritative results from `zero-cache`; ZQL's incremental view maintenance (IVM) keeps results updated as rows change. Self-hosting requires Postgres, one replication-manager, one or more view-syncers, plus frontend/API services. That is a substantial infrastructure layer PZZ Link does not currently need: PZZ Link's viewer is server-rendered GET-only and its MCP clients already read SQLite directly.
+A Zero app defines ZQL queries and mutators. `zero-cache` (Node service) receives Postgres logical replication, maintains a SQLite replica (`zero.db`, hence `zqlite`/`zero-sqlite3`), and serves ZQL query results over WebSockets. The browser/client runs its own store, answers queries locally first for instant UI, then applies authoritative results from `zero-cache`; ZQL's incremental view maintenance (IVM) keeps results updated as rows change. Self-hosting requires Postgres, one replication-manager, one or more view-syncers, plus frontend/API services. That is a substantial infrastructure layer pzz-link does not currently need: pzz-link's viewer is server-rendered GET-only and its MCP clients already read SQLite directly.
 
-## ORM audit: Drizzle vs Prisma for PZZ Link
+## ORM audit: Drizzle vs Prisma for pzz-link
 
 ### Versions checked (2026-12-24)
 
@@ -62,23 +62,23 @@ Method: `/tmp` synthetic SQLite database with 400 `items` rows; one primary-key 
 | **Drizzle 0.45.4** | 29.8 ms | 90.4 µs | 180.8 ms | 60 MB | ~17 MB (`drizzle-orm`), CLI separate |
 | **Prisma 7.10.1** (libSQL adapter) | 143.2 ms | 251.5 µs | 503.0 ms | 121 MB | ~208 MB (`@prisma` + `prisma` + `@libsql/client`), generated client extra |
 
-Interpretation for PZZ Link:
+Interpretation for pzz-link:
 
-- ORM overhead is real at micro level (Drizzle ~20× raw per point query, Prisma ~60× via libSQL adapter), but in PZZ Link the per-request cost is already dominated by `loadCollection()` JS loading (~1.3 ms at 400 items); an ORM would not be the main bottleneck, nor would it make anything faster. It only adds dependencies, schema duplication and indirection.
+- ORM overhead is real at micro level (Drizzle ~20× raw per point query, Prisma ~60× via libSQL adapter), but in pzz-link the per-request cost is already dominated by `loadCollection()` JS loading (~1.3 ms at 400 items); an ORM would not be the main bottleneck, nor would it make anything faster. It only adds dependencies, schema duplication and indirection.
 - Drizzle is much closer to Bun/SQLite idiomatic usage and has a credible path if you want typed queries or dynamic SQL later. Prisma's Bun SQLite path requires leaving `bun:sqlite` for libSQL and adding codegen/migrations; that is the opposite direction for a project whose invariant is "keep Faved schema untouched and minimal".
 
 ### Published benchmarks cross-check
 
-- Independent 2026 comparisons (Postgres-focused) consistently find Drizzle much smaller/faster cold start (e.g. ~196–448 KB bundle vs ~1.6–5 MB for Prisma 7; ~28–39 ms vs ~75–126 ms to first query) and simple indexed query latency within noise. Some tests show Prisma's multi-query relational loading winning on certain shapes; PZZ Link does not use ORM relation loading.
+- Independent 2026 comparisons (Postgres-focused) consistently find Drizzle much smaller/faster cold start (e.g. ~196–448 KB bundle vs ~1.6–5 MB for Prisma 7; ~28–39 ms vs ~75–126 ms to first query) and simple indexed query latency within noise. Some tests show Prisma's multi-query relational loading winning on certain shapes; pzz-link does not use ORM relation loading.
 - Prisma's own benchmarks show substantial improvement from Rust-free v7 to v8 (13,336 req/s vs 9,393 on their Postgres benchmark; 268.5 KB gzipped bundle vs 1.32 MB), confirming v8 is worth watching, but vendor-run and not SQLite/Bun-specific.
 
 ## Recommendation: what is interesting to add (and what not)
 
-1. **No Rocicorp runtime dependency now.** Don't add Zero, Replicache, `zero-sqlite3` or `zqlite` to PZZ Link 1.0.x.
+1. **No Rocicorp runtime dependency now.** Don't add Zero, Replicache, `zero-sqlite3` or `zqlite` to pzz-link 1.0.x.
 2. **Adopt the diagnostics idea from `zero-sqlite3`:** add a small dev/maintenance script (using native SQLite, no fork) such as `bun run db:analyze` that runs `EXPLAIN QUERY PLAN` on key queries, `PRAGMA optimize`, `PRAGMA integrity_check` and reports table/row counts. This gives the useful observability of `stmt_scanstatus` without changing the engine.
 3. **Keep `bun:sqlite` raw SQL as the core.** If performance work is desired, implement snapshot caching/invalidation and PRAGMA tuning (see [`sqlite-engines.md`](sqlite-engines.md)) before any ORM.
 4. **Optional Drizzle only:** if typed schema/query ergonomics become important, add `drizzle-orm` with `drizzle-orm/bun-sqlite`, map the existing tables in a `schema.ts`, keep the existing `Database` connections/PRAGMAs/transactions, and never run `drizzle-kit push/migrate` against the live Faved database. Treat it as a developer convenience, not a performance improvement. Do not add Prisma for this stack.
-5. **Zero only for a deliberate product pivot:** if PZZ Link later becomes a synced mobile/offline collaborative app with Postgres as source of truth, re-evaluate Zero + `drizzle-zero` + `zql` (or `prisma-zero` if Prisma is already chosen). That is an architecture project (Postgres + zero-cache + view-syncers + WebSocket client), not a small feature.
+5. **Zero only for a deliberate product pivot:** if pzz-link later becomes a synced mobile/offline collaborative app with Postgres as source of truth, re-evaluate Zero + `drizzle-zero` + `zql` (or `prisma-zero` if Prisma is already chosen). That is an architecture project (Postgres + zero-cache + view-syncers + WebSocket client), not a small feature.
 6. **Small utilities only on demand:** `fractional-indexing` if manual ordering is added (would need a schema/contract decision), `zero-virtual` only if a client-side infinite list is introduced, `undo` only if the product adds interactive edits. Current viewer is SSR/paginated and MCP writes are tool calls; none are needed today.
 
 ## Sources

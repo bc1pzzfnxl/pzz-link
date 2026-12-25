@@ -17,7 +17,7 @@ Use the four Geist families — **Geist Sans**, **Geist Mono**, **Geist Serif** 
 | Titles | **Geist Serif** (variable, 400 only) | 28–36px page titles, 30–40px detail titles; 400; line-height 1.15; tracking −0.015em / −0.02em; `text-wrap: balance` | `h1` page and detail titles. Never bolded or synthesized. |
 | Body & UI | **Geist Sans** (variable, 100–900) | Body 16px / 1.55–1.65; bookmark links 17px / 500; buttons, nav and controls 14–15px / 500 | Descriptions, notes, sidebar links, buttons, form input (`1rem` on every viewport so iOS Safari does not zoom), pagination. `text-wrap: pretty` on reading text; prose capped at `65ch`. |
 | Metadata & labels | **Geist Mono** (variable, 100–900) | 13px meta / dates / domains; 12px chips, counts and overlines; 400–500; uppercase overlines at `0.05em` | Dates, hosts, tag chips, counters, page meta, sidebar counts, "Pinned"/"Categories"/"Description"/"Notes" overlines, pager status, footer. `font-variant-numeric: tabular-nums` on counts, dates and page numbers. |
-| Accent | **Geist Pixel** (variable, 500) | 18px desktop / 17px mobile; 500 | The `PZZ Link` wordmark only. Never body copy, headings or metadata. Falls back to Geist Mono. |
+| Accent | **Geist Pixel** (variable, 500) | 18px desktop / 17px mobile; 500 | The `pzz-link` wordmark only. Never body copy, headings or metadata. Falls back to Geist Mono. |
 
 Supporting rules:
 

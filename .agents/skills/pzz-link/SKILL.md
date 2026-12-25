@@ -1,25 +1,25 @@
 ---
 name: pzz-link
 description: >-
-  Use when working with PZZ Link: adding, updating, tagging or searching
-  bookmarks through its integrated PZZ Link MCP server, or maintaining the
+  Use when working with pzz-link: adding, updating, tagging or searching
+  bookmarks through its integrated pzz-link MCP server, or maintaining the
   read-only viewer and its bookmark SQLite database. Triggers on "pzz-link",
-  "PZZ Link", "PZZ Link MCP", "add bookmark", "save link to favorites",
+  "pzz-link MCP", "add bookmark", "save link to favorites",
   "bookmark triage", "tag this link", "import bookmarks", "export bookmarks".
 ---
 
-# PZZ Link — bookmark viewer + MCP
+# pzz-link — bookmark viewer + MCP
 
-PZZ Link is two surfaces over one bookmark SQLite database (Faved schema):
+pzz-link is two surfaces over one bookmark SQLite database (Faved schema):
 
 - **Viewer** (`UI_PORT`, default 8080): public, strictly read-only. Never add or
   edit bookmarks in the website or in the database by hand to work around it.
-- **Private PZZ Link MCP** (`PZZ_LINK_MCP_ENABLED=true`, `PZZ_LINK_MCP_PORT`
-  default 8090, path `/mcp`, server name `PZZ Link MCP`): the only write path.
+- **Private pzz-link MCP** (`PZZ_LINK_MCP_ENABLED=true`, `PZZ_LINK_MCP_PORT`
+  default 8090, path `/mcp`, server name `pzz-link MCP`): the only write path.
   Streamable HTTP, stateful sessions (`Mcp-Session-Id`), bearer token
   `PZZ_LINK_MCP_TOKEN` required. Exposes all 18 tools; writes also require
   `PZZ_LINK_MCP_ENABLE_WRITE=true`.
-- **Public PZZ Link MCP** (`PZZ_LINK_MCP_PUBLIC_ENABLED`, default `false`,
+- **Public pzz-link MCP** (`PZZ_LINK_MCP_PUBLIC_ENABLED`, default `false`,
   `PZZ_LINK_MCP_PUBLIC_PORT` default 8091, path `/mcp`): optional read-only
   surface with **no token**. Exposes only 9 read data tools (no writes, no
   `fetch_url_metadata`) and a query-only SQLite reader; callers see
@@ -117,7 +117,7 @@ to 1..200 (default 50).
 
 ## Raw HTTP fallback
 
-If a client's tool registry does not expose the PZZ Link MCP tools, call the
+If a client's tool registry does not expose the pzz-link MCP tools, call the
 same tool names over JSON-RPC without touching SQLite:
 
 ```bash
@@ -130,7 +130,7 @@ SID=$(grep -i '^mcp-session-id:' /tmp/headers.txt | tr -d '\r' | awk '{print $2}
 # 3) POST tools/call or tools/list with the same headers; responses are SSE ("data: {...}") or JSON.
 ```
 
-## Maintenance notes for PZZ Link itself
+## Maintenance notes for pzz-link itself
 
 - The bookmark schema (`items`, `tags`, `items_tags`, `users`) is shared with
   the existing Faved data format; keep it untouched. Run `bun run check`
@@ -142,5 +142,5 @@ SID=$(grep -i '^mcp-session-id:' /tmp/headers.txt | tr -d '\r' | awk '{print $2}
 - For fresh self-hosting or `.env` configuration, use the
   `.agents/skills/pzz-link-setup/SKILL.md` checklist (`bun run db:init` can
   create an empty database).
-- User-facing brand is **PZZ Link**; the MCP server advertises `PZZ Link MCP`
+- User-facing brand is **pzz-link**; the MCP server advertises `pzz-link MCP`
   and the status tool is `pzz_link_status`.

@@ -76,11 +76,11 @@ export function createMcpServer(ctx: McpContext): McpServer {
   const access: McpAccess = ctx.access ?? "private";
   const publicMode = access === "public";
   const server = new McpServer(
-    { name: "PZZ Link MCP", version: config.version },
+    { name: "pzz-link MCP", version: config.version },
     {
       instructions: publicMode
-        ? "Read-only tools for PZZ Link, a public bookmark viewer backed by SQLite. Tags are hierarchical and are also called folders. Tag arguments accept an id or a path such as Tech/Python. Write tools and outbound metadata fetching are not exposed on this public endpoint."
-        : "Tools for PZZ Link, a read-only bookmark viewer with an integrated MCP server backed by SQLite. Tags are hierarchical and are also called folders. Tag arguments accept an id or a path such as Tech/Python. Write tools require PZZ_LINK_MCP_ENABLE_WRITE=true; destructive tools default to dry_run=true.",
+        ? "Read-only tools for pzz-link, a public bookmark viewer backed by SQLite. Tags are hierarchical and are also called folders. Tag arguments accept an id or a path such as Tech/Python. Write tools and outbound metadata fetching are not exposed on this public endpoint."
+        : "Tools for pzz-link, a read-only bookmark viewer with an integrated MCP server backed by SQLite. Tags are hierarchical and are also called folders. Tag arguments accept an id or a path such as Tech/Python. Write tools require PZZ_LINK_MCP_ENABLE_WRITE=true; destructive tools default to dry_run=true.",
     },
   );
   const statusConfig = publicMode ? { ...config, writeEnabled: false } : config;
@@ -88,7 +88,7 @@ export function createMcpServer(ctx: McpContext): McpServer {
   server.registerTool(
     "pzz_link_status",
     {
-      description: "Check the PZZ Link service: version, access mode and write capability.",
+      description: "Check the pzz-link service: version, access mode and write capability.",
       inputSchema: {},
     },
     guarded(() => ({ ok: true, data: pzzLinkStatus(db, statusConfig) })),

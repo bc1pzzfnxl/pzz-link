@@ -736,7 +736,7 @@ describe("import and export", () => {
       expect(csv.join("\n")).toContain("103,Duplicate URL,https://sqltype.example/?b=2&a=1#other");
 
       const markdown = exportBookmarks(db, { format: "markdown" }).content;
-      expect(markdown).toContain("# PZZ Link export");
+      expect(markdown).toContain("# pzz-link export");
       expect(markdown).toContain("## Dev");
       expect(markdown).toContain(
         "- [TypeScript SQL](https://sqltype.example/?utm_source=x&b=2&a=1#frag)",

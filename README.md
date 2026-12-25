@@ -1,10 +1,10 @@
-# PZZ Link
+# pzz-link
 
-**PZZ Link** is a very light, **read-only bookmark viewer** with an **integrated PZZ Link MCP server**, built over an existing bookmark SQLite database (the Faved schema). It can expose two MCP surfaces: a **private read/write** endpoint with a bearer token and an optional **public read-only** endpoint without a token. Additions and edits go through the private MCP; the website itself never writes to the collection.
+**pzz-link** is a very light, **read-only bookmark viewer** with an **integrated pzz-link MCP server**, built over an existing bookmark SQLite database (the Faved schema). It can expose two MCP surfaces: a **private read/write** endpoint with a bearer token and an optional **public read-only** endpoint without a token. Additions and edits go through the private MCP; the website itself never writes to the collection.
 
 Built with Bun, Hono and SQLite — no client framework, no build step. All interface copy is in English. Typography uses the [Geist](https://vercel.com/font) family over a monochrome light/dark palette: Geist Serif titles, Geist Sans body text, Geist Mono metadata and a Geist Pixel wordmark.
 
-![PZZ Link bookmark viewer](docs/assets/screenshot.png)
+![pzz-link bookmark viewer](docs/assets/screenshot.png)
 
 ## Features
 
@@ -12,7 +12,7 @@ Built with Bun, Hono and SQLite — no client framework, no build step. All inte
 - **Bookmark thumbnails** — the list shows each bookmark's image (up to 88×56 px) with a dashed placeholder when a fetch fails; detail pages show a 16:9 preview. Image URLs are versioned by `updated_at` so updates through MCP appear immediately instead of waiting out the browser cache.
 - **Always-on category sidebar** — full tag tree with collapsible folders (`<details>`), colored tag dots (Faved tag colors, light/dark-safe), pinned roots first, distinct bookmark counts per subtree, remembered open/closed state, mobile drawer.
 - **Readable type system** — Geist Serif display titles, Geist Sans body at 16px with capped measures, Geist Mono for dates, domains, counts and labels, Geist Pixel only for the wordmark; all four variable fonts self-hosted as woff2.
-- **PZZ Link MCP, two surfaces** — Streamable HTTP with stateful sessions and SSE responses. The **private** endpoint exposes all 18 tools, requires `PZZ_LINK_MCP_TOKEN`, and gates writes behind `PZZ_LINK_MCP_ENABLE_WRITE`; it is compatible with the historical `faved-mcp` client contract (same input schemas, `{ok, data}` envelope and most tool names; the status tool is `pzz_link_status`). The optional **public** endpoint requires no token, exposes 9 read-only data tools, uses a `query_only` SQLite connection, and never exposes write tools or `fetch_url_metadata`. Writes go straight to SQLite in transactions.
+- **pzz-link MCP, two surfaces** — Streamable HTTP with stateful sessions and SSE responses. The **private** endpoint exposes all 18 tools, requires `PZZ_LINK_MCP_TOKEN`, and gates writes behind `PZZ_LINK_MCP_ENABLE_WRITE`; it is compatible with the historical `faved-mcp` client contract (same input schemas, `{ok, data}` envelope and most tool names; the status tool is `pzz_link_status`). The optional **public** endpoint requires no token, exposes 9 read-only data tools, uses a `query_only` SQLite connection, and never exposes write tools or `fetch_url_metadata`. Writes go straight to SQLite in transactions.
 - **Keeps your library** — opens an existing `faved.db` in place and reuses the `img/<item_id>/<md5(url)>.<ext>` image cache. No migration, no export/import step.
 - **Image proxy** — images are served from the local cache, fetched lazily through an SSRF-guarded client when missing, size-limited, type-checked from magic bytes (PNG, JPEG, GIF, WebP, AVIF, BMP, TIFF; SVG rejected) and cached for the next visit.
 - **Safe by default** — the public MCP endpoint is disabled until `PZZ_LINK_MCP_PUBLIC_ENABLED=true`; the private MCP requires a bearer token and writes are disabled until `PZZ_LINK_MCP_ENABLE_WRITE=true`; destructive tools default to `dry_run=true`; local import paths are disabled unless explicitly allowed; metadata and image fetches reject private/loopback/link-local addresses.
@@ -29,7 +29,7 @@ flowchart LR
     A[Private MCP client / agent]
     P[Public MCP client]
   end
-  subgraph pzz-link["PZZ Link (one Bun process)"]
+  subgraph pzz-link["pzz-link (one Bun process)"]
     W[Viewer :8080<br/>SSR, GET only]
     M[Private MCP :8090<br/>Bearer token, 18 tools]
     MU[Public MCP :8091<br/>No token, 9 read tools]
@@ -66,7 +66,7 @@ PZZ_LINK_MCP_ENABLE_WRITE=true bun run start
 ```
 
 - Viewer: <http://127.0.0.1:8080> (public, read-only) — set `SITE_URL` to your public HTTPS origin when behind a reverse proxy.
-- Private PZZ Link MCP endpoint: `http://127.0.0.1:8090/mcp` with `Authorization: Bearer <PZZ_LINK_MCP_TOKEN>`
+- Private pzz-link MCP endpoint: `http://127.0.0.1:8090/mcp` with `Authorization: Bearer <PZZ_LINK_MCP_TOKEN>`
 - Optional public read-only MCP (after setting `PZZ_LINK_MCP_PUBLIC_ENABLED=true`): `http://127.0.0.1:8091/mcp` (no token)
 
 For a complete first-run checklist (env values, generated token, URLs, reverse proxy and verification), follow the project skill [`.agents/skills/pzz-link-setup/SKILL.md`](.agents/skills/pzz-link-setup/SKILL.md), or ask a coding agent to use the `pzz-link-setup` skill.
@@ -81,7 +81,7 @@ bun run dev:portless
 
 ## Docker
 
-A multi-stage `Dockerfile` and an example `compose.yaml` are included. The image runs as the unprivileged `bun` user (uid 1000), listens on `8080` (viewer), `8090` (private MCP), and optionally `8091` (public read-only MCP), and displays `PZZ Link` by default.
+A multi-stage `Dockerfile` and an example `compose.yaml` are included. The image runs as the unprivileged `bun` user (uid 1000), listens on `8080` (viewer), `8090` (private MCP), and optionally `8091` (public read-only MCP), and displays `pzz-link` by default.
 
 ```bash
 docker compose up -d --build
@@ -105,7 +105,7 @@ Publish the viewer port publicly (through your reverse proxy for TLS). For the *
 | `PZZ_LINK_IMAGE_DIR` | `<dirname(PZZ_LINK_DB_PATH)>/img` | Image cache directory (`<dir>/<item_id>/<md5(image_url)>.<ext>`). |
 | `UI_HOST` | `127.0.0.1` | Viewer bind address (`0.0.0.0` in the Docker image). |
 | `UI_PORT` | `8080` | Viewer port. Set `0` to disable the viewer. |
-| `SITE_NAME` | `PZZ Link` | Name shown in the header, sidebar footer and page titles. |
+| `SITE_NAME` | `pzz-link` | Name shown in the header, sidebar footer and page titles. |
 | `SITE_URL` | `http://localhost:<UI_PORT>` | Public URL reported by the `pzz_link_status` tool. |
 | `PZZ_LINK_MCP_ENABLED` | `true` | Master switch for the private MCP listener. Set `false` to disable it (and its writer). |
 | `PZZ_LINK_MCP_HOST` | `127.0.0.1` | Private MCP bind address (`0.0.0.0` in the Docker image). |
@@ -123,16 +123,16 @@ Publish the viewer port publicly (through your reverse proxy for TLS). For the *
 
 Legacy `FAVED_*` names (and `MCP_HOST` / `MCP_PORT`) are still read as fallbacks for deployments migrating from the old stack; `PZZ_LINK_*` always wins. See [ADR 0005](docs/adr/0005-pzz-link-identity-and-images.md).
 
-## PZZ Link MCP
+## pzz-link MCP
 
-PZZ Link exposes two independent MCP surfaces in the same process:
+pzz-link exposes two independent MCP surfaces in the same process:
 
 - **Private MCP (read/write)** — `PZZ_LINK_MCP_ENABLED=true` (default) and `PZZ_LINK_MCP_PORT=8090`; bearer token required (`PZZ_LINK_MCP_TOKEN`); all 18 tools; write tools additionally require `PZZ_LINK_MCP_ENABLE_WRITE=true`. Health service: `pzz-link-mcp`.
 - **Public MCP (read-only)** — `PZZ_LINK_MCP_PUBLIC_ENABLED=true` and `PZZ_LINK_MCP_PUBLIC_PORT=8091`; **no bearer token**; only the 9 read data tools marked `yes` in the Public column below; uses the `readonly` + `query_only` SQLite connection. It never exposes write tools or `fetch_url_metadata` and never opens a writer. Health service: `pzz-link-mcp-public`. Disabled by default.
 
 Both use:
 
-- Server name: `PZZ Link MCP`, advertised in the MCP `initialize` response.
+- Server name: `pzz-link MCP`, advertised in the MCP `initialize` response.
 - Transport: **Streamable HTTP** (stateful sessions via `Mcp-Session-Id`, SSE responses or JSON negotiation handled by the official TypeScript SDK).
 - Tools return `structuredContent` and a JSON `content[0].text` with `{ok:true, data:...}` on success and `{ok:false, code, message, details?}` on domain errors. On the public endpoint `pzz_link_status` reports `write_enabled:false` and `role:"reader"` even if the process has writes enabled for the private endpoint.
 
@@ -185,10 +185,10 @@ A raw JSON-RPC flow with `curl` (initialize → session header → tools/call) w
 
 ## Database compatibility (Faved schema)
 
-PZZ Link keeps the bookmark schema untouched (`items`, `tags`, `items_tags`, `users`). SQLite WAL mode is enabled only when the write-enabled MCP server opens its read/write connection; a viewer-only or write-disabled deployment opens no writer. This lets it take over an existing Faved data directory without a migration.
+pzz-link keeps the bookmark schema untouched (`items`, `tags`, `items_tags`, `users`). SQLite WAL mode is enabled only when the write-enabled MCP server opens its read/write connection; a viewer-only or write-disabled deployment opens no writer. This lets it take over an existing Faved data directory without a migration.
 
 - **Item order** is `id DESC` (newest first), matching the legacy API and MCP behaviour.
-- **URLs and image URLs are read as stored** from SQLite. The legacy PHP API ran `urldecode()` on both fields, which turned `%20` and `+` into spaces in query strings; PZZ Link keeps the raw values so outbound links and image fetches stay correct. URL dedupe/search uses normalized URLs (tracking params, fragments, trailing slash, default ports and sorted query parameters removed).
+- **URLs and image URLs are read as stored** from SQLite. The legacy PHP API ran `urldecode()` on both fields, which turned `%20` and `+` into spaces in query strings; pzz-link keeps the raw values so outbound links and image fetches stay correct. URL dedupe/search uses normalized URLs (tracking params, fragments, trailing slash, default ports and sorted query parameters removed).
 - **Image cache** uses the existing `<imageDir>/<item_id>/<md5(image_url)>.<ext>` layout. Cached raster images are served immediately; missing ones are fetched on view through the SSRF guard and cached in the same layout. SVG is rejected (stored-XSS prevention).
 - **`list_tags` subtree counts** add direct counts per tag, like the legacy MCP (a bookmark filed under two sub-tags counts twice in the parent's count). The web sidebar uses distinct bookmark counts per subtree so its numbers match filtered pages.
 - **Write capability** comes from `PZZ_LINK_MCP_ENABLE_WRITE` only; legacy user accounts and roles are not used. `users` rows are left untouched for rollback.
@@ -205,7 +205,7 @@ bun run typecheck     # tsrs --noEmit (same diagnostics as tsc)
 bun run lint          # biome check .
 bun run test          # bun test (unit + HTTP MCP + web, no network)
 bun run lat:check     # validate lat.md knowledge graph
-bun run mcp:verify    # read-only smoke check against a running PZZ Link MCP endpoint
+bun run mcp:verify    # read-only smoke check against a running pzz-link MCP endpoint
 bun run fonts:sync    # re-copy Geist woff2 files from node_modules/geist
 bun run check         # typecheck + lint + test + lat:check
 ```
@@ -221,7 +221,7 @@ src/
   server.ts              entry point, opens DBs, starts viewer and enabled MCP listeners
   config.ts              environment parsing (PZZ_LINK_* plus legacy fallbacks)
   domain/                SQLite/domain modules (items, tags, collection, stats, metadata, images, import/export, SSRF)
-  mcp/                   PZZ Link MCP tools + private/public Streamable HTTP apps
+  mcp/                   pzz-link MCP tools + private/public Streamable HTTP apps
   web/                   Hono SSR viewer routes and Hono JSX views
 public/                  stylesheet, progressive JS, favicon, Geist woff2 files + OFL licence
 tests/                   config, domain, MCP HTTP client, server, web, property/Tear/TLA model tests

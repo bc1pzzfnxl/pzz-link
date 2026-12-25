@@ -1,18 +1,18 @@
-# ADR 0005 — PZZ Link identity, list thumbnails and image freshness
+# ADR 0005 — pzz-link identity, list thumbnails and image freshness
 
 - Status: accepted
 - Date: 2026-12-24
 
 ## Context
 
-After the first production cutover (0.1.x), PZZ Link still displayed the old Faved name in headers, page titles, defaults and parts of the MCP surface. The bookmark list also had no thumbnails: images appeared only on the detail page, although existing bookmark image URLs and cache files could already be present. Faved showed a thumbnail in every list/card row and a larger preview in detail; PZZ Link needed the same presentation with its own identity.
+After the first production cutover (0.1.x), pzz-link still displayed the old Faved name in headers, page titles, defaults and parts of the MCP surface. The bookmark list also had no thumbnails: images appeared only on the detail page, although existing bookmark image URLs and cache files could already be present. Faved showed a thumbnail in every list/card row and a larger preview in detail; pzz-link needed the same presentation with its own identity.
 
 ## Decision
 
 ### Identity
 
-- User-facing name: **PZZ Link** (`SITE_NAME` default), wordmark in Geist Pixel with a "bookmarks" subline; every page title, footer and meta string uses it.
-- MCP server name: **PZZ Link MCP** (`initialize` serverInfo), instructions written for PZZ Link, status tool **`pzz_link_status`** (data fields unchanged).
+- User-facing name: **pzz-link** (`SITE_NAME` default), wordmark in Geist Pixel with a "bookmarks" subline; every page title, footer and meta string uses it.
+- MCP server name: **pzz-link MCP** (`initialize` serverInfo), instructions written for pzz-link, status tool **`pzz_link_status`** (data fields unchanged).
 - Configuration: `PZZ_LINK_*` variables (`PZZ_LINK_DB_PATH`, `PZZ_LINK_IMAGE_DIR`, `PZZ_LINK_MCP_*`, limits, etc.), documented in `.env.example`, compose, Dockerfile and README. Legacy `FAVED_*` names remain read-only fallbacks (`src/config.ts`) so a cutover deployment keeps running during the rename; `PZZ_LINK_*` always wins. `MCP_HOST` / `MCP_PORT` remain accepted aliases.
 - Internal class/function names tied to the old brand are renamed (`PzzLinkError`, `assertBookmarkSchema`, `pzzLinkStatus`). "Faved" remains only where it describes the inherited database schema (`faved.db`) and migration history. Infrastructure hostnames and the database filename are unchanged in this patch; they are deployment coordinates, not UI branding.
 
@@ -30,4 +30,4 @@ After the first production cutover (0.1.x), PZZ Link still displayed the old Fav
 - The home page now renders thumbnails (`<img>` per image-bearing row), while search/tag/list HTML stays server-rendered and small; rows without image URLs remain text-only.
 - Browsers may cache `/img/:id?v=...` for 24 hours safely; an update changes the URL. Old cache files under previous keys are left in place (same practical behaviour as the old stack) and can be pruned manually.
 - Existing clients referencing `faved_status` must use `pzz_link_status`; a server key rename from `faved` to `pzz_link` is a client config change.
-- Tests cover thumbnails, detail fallback markup, versioned image URLs, BMP/TIFF/BMP magic detection, PZZ Link titles and env precedence/legacy aliases. ADR 0004 remains the typography source of truth (wordmark is PZZ Link).
+- Tests cover thumbnails, detail fallback markup, versioned image URLs, BMP/TIFF/BMP magic detection, pzz-link titles and env precedence/legacy aliases. ADR 0004 remains the typography source of truth (wordmark is pzz-link).

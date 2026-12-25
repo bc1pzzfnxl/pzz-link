@@ -10,6 +10,10 @@ All notable changes to pzz-link are documented here. Format follows [Keep a Chan
 - **Progressive infinite scroll**: bookmark lists load the next 50-row page automatically as the reader approaches the `Load more` control (JSON partial fragments, live status, error retry; the link remains a no-JS fallback and `?page=N` deep links still work).
 - **Tag color dots**: Faved tag colors (`gray`, `green`, `red`, `yellow`, `aqua`, `white`, `black`) are shown beside sidebar categories and in tag chips, with light/dark-safe semantic tokens.
 
+### Changed
+
+- **Lowercase `pzz-link` branding**: the default `SITE_NAME`, wordmark, page titles, docs and MCP server name (`pzz-link MCP`) now use lowercase `pzz-link`, matching the repository name and the other `pzz-*` projects.
+
 ### Fixed
 
 - **Responsive bookmark lists**: list headers, bookmark rows and pagination now span the full available width beside the sidebar and align to shared edges (fixing the centered header vs. left-capped list mismatch on desktop). Detail pages keep a readable 760px measure. Narrow viewports get tighter padding, smaller thumbnails and wrapping pagination without horizontal overflow.
@@ -52,9 +56,9 @@ All notable changes to pzz-link are documented here. Format follows [Keep a Chan
 
 ### Changed
 
-- **PZZ Link identity everywhere**: default `SITE_NAME` is now `PZZ Link`; header, page titles, sidebar footer, docs and screenshot use PZZ Link. The MCP server advertises **`PZZ Link MCP`** and the status tool is renamed `pzz_link_status` (data fields unchanged).
+- **pzz-link identity everywhere**: default `SITE_NAME` is now `pzz-link`; header, page titles, sidebar footer, docs and screenshot use pzz-link. The MCP server advertises **`pzz-link MCP`** and the status tool is renamed `pzz_link_status` (data fields unchanged).
 - Environment variables are now `PZZ_LINK_*` (`PZZ_LINK_DB_PATH`, `PZZ_LINK_IMAGE_DIR`, `PZZ_LINK_MCP_*`, `PZZ_LINK_IMAGE_MAX_BYTES`, `PZZ_LINK_PAGE_MAX_BYTES`); legacy `FAVED_*` names remain read-only fallbacks. `Dockerfile`, `compose.yaml`, `.env.example`, README and the deployment stack use the new names.
-- Markdown exports start with `# PZZ Link export`. Internal error/schema helper names were renamed (`PzzLinkError`, `assertBookmarkSchema`, `pzzLinkStatus`).
+- Markdown exports start with `# pzz-link export`. Internal error/schema helper names were renamed (`PzzLinkError`, `assertBookmarkSchema`, `pzzLinkStatus`).
 
 ### Added
 

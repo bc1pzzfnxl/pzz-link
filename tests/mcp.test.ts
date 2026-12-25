@@ -185,7 +185,7 @@ describe("MCP HTTP transport", () => {
         .split("\n")
         .find((line) => line.startsWith("data: "))
         ?.slice(6);
-      expect(JSON.parse(initData ?? "{}").result.serverInfo.name).toBe("PZZ Link MCP");
+      expect(JSON.parse(initData ?? "{}").result.serverInfo.name).toBe("pzz-link MCP");
 
       const initialized = await fetch(url, {
         method: "POST",

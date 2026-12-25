@@ -155,7 +155,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
       100 * 1024 * 1024,
     ),
     maxPageBytes: intEnv(env, "PZZ_LINK_PAGE_MAX_BYTES", 2 * 1024 * 1024, 1024, 20 * 1024 * 1024),
-    siteName: env.SITE_NAME?.trim() || "PZZ Link",
+    siteName: env.SITE_NAME?.trim() || "pzz-link",
     siteUrl,
     version: readVersion(),
   };

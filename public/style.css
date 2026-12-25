@@ -535,6 +535,10 @@ details[open] > .tag-summary::before {
   border-top: 1px solid var(--soft-border);
 }
 
+.sidebar-foot span:first-child {
+  text-transform: none;
+}
+
 /* ----------------------------------------------------------- list pages */
 
 .page-head {

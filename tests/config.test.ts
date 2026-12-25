@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { loadConfig } from "../src/config.ts";
 
 describe("configuration", () => {
-  test("defaults to PZZ Link branding and new PZZ_LINK_* settings", () => {
+  test("defaults to pzz-link branding and new PZZ_LINK_* settings", () => {
     const config = loadConfig({});
-    expect(config.siteName).toBe("PZZ Link");
+    expect(config.siteName).toBe("pzz-link");
     expect(config.dbPath.endsWith("/data/faved.db")).toBe(true);
     expect(config.uiPort).toBe(8080);
     expect(config.mcpEnabled).toBe(true);
@@ -76,7 +76,7 @@ describe("configuration", () => {
       writeEnabled: true,
       allowLocalPaths: true,
       timeoutMs: 20000,
-      siteName: "PZZ Link",
+      siteName: "pzz-link",
     });
   });
 

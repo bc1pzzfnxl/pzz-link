@@ -1,4 +1,4 @@
-# Example stack for PZZ Link.
+# Example stack for pzz-link.
 # The viewer is public read-only. The private MCP port (bearer token) and the
 # optional public read-only MCP port (disabled by default) stay on the internal
 # network via `expose`; publish them only through a reverse proxy if needed.
@@ -13,7 +13,7 @@ services:
       PZZ_LINK_IMAGE_DIR: /data/img
       UI_HOST: 0.0.0.0
       UI_PORT: 8080
-      SITE_NAME: PZZ Link
+      SITE_NAME: pzz-link
       PZZ_LINK_MCP_ENABLED: ${PZZ_LINK_MCP_ENABLED:-true}
       PZZ_LINK_MCP_HOST: 0.0.0.0
       PZZ_LINK_MCP_PORT: 8090

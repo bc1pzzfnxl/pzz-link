@@ -1,7 +1,7 @@
 {
   "name": "pzz-link",
   "version": "1.0.0",
-  "description": "Lightweight read-only bookmark viewer with an integrated PZZ Link MCP server over SQLite",
+  "description": "Lightweight read-only bookmark viewer with an integrated pzz-link MCP server over SQLite",
   "keywords": [
     "bookmarks",
     "bun",

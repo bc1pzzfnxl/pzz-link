@@ -1,6 +1,6 @@
 # pzz-link
 
-A single Bun/TypeScript process serving the PZZ Link read-only bookmark viewer and private/public PZZ Link MCP servers over one existing bookmark SQLite database (Faved schema).
+A single Bun/TypeScript process serving the pzz-link read-only bookmark viewer and private/public pzz-link MCP servers over one existing bookmark SQLite database (Faved schema).
 
 The server always opens the Faved `faved.db` with a `readonly` + `query_only` connection for the web app and the public MCP. It opens a read-write connection (and enables WAL) only when the private MCP is enabled (`PZZ_LINK_MCP_ENABLED=true`, `PZZ_LINK_MCP_PORT > 0`) and `PZZ_LINK_MCP_ENABLE_WRITE=true`; otherwise every surface shares the read-only connection. The website never mutates the collection; the private MCP is the only write path. See [[docs/adr/0001-read-only-viewer-shared-sqlite.md]], [[docs/adr/0002-mcp-contract-parity.md]], [[docs/adr/0003-web-ssr-minimal-ui.md]], [[docs/adr/0004-geist-typography.md]], [[docs/adr/0005-pzz-link-identity-and-images.md]], [[docs/adr/0006-audit-hardening.md]], [[docs/adr/0007-public-and-private-mcp.md]] and [[docs/adr/0008-client-side-instant-ui.md]].
 
@@ -39,7 +39,7 @@ Search ranks title matches above description and URL matches; stats and duplicat
 
 ## MCP contract
 
-[[src/mcp/server.ts#createMcpServer]] exposes the server name **PZZ Link MCP** in private (18 tools) and optional public read-only (9 data tools) modes.
+[[src/mcp/server.ts#createMcpServer]] exposes the server name **pzz-link MCP** in private (18 tools) and optional public read-only (9 data tools) modes.
 
 The private mode registers [[src/mcp/server.ts#MCP_TOOL_NAMES]] and requires `PZZ_LINK_MCP_TOKEN`; the public mode registers only [[src/mcp/server.ts#MCP_PUBLIC_TOOL_NAMES]] (no write tools, no `fetch_url_metadata`), requires no token, receives only the `query_only` reader and reports `write_enabled:false`/`role:"reader"`. Input schemas and envelopes stay compatible with existing MCP clients.
 
@@ -48,7 +48,7 @@ Every tool returns `{ok:true, data}` or `{ok:false, code, message, details?}` as
 
 ## Web viewer
 
-The viewer is a server-rendered Hono JSX app with no client framework and no mutation routes; copy is English and type follows ADR 0004. The brand is PZZ Link; list rows show versioned thumbnails.
+The viewer is a server-rendered Hono JSX app with no client framework and no mutation routes; copy is English and type follows ADR 0004. The brand is pzz-link; list rows show versioned thumbnails.
 
 [[src/web/app.tsx#createWebApp]] serves only GET/HEAD pages and static assets: `/`, `/?untagged=1`, `/tag/<path>`, `/search?q=`, `/bookmark/<id>?from=…`, `/img/<id>` and `/healthz`. Any other method answers `405` with `Allow: GET, HEAD`; unknown pages return the 404 view. List routes render the first 50 rows plus a `Load more` link; `?page=N` remains a no-JS/deep-link fallback, while `?partial=1` returns a JSON `{html,next}` fragment used by `app.js` to append rows as the reader scrolls. Text responses (HTML, JSON, CSS, JS) are gzip-compressed when the request accepts gzip. The `from` back-link is resolved with WHATWG `URL` against the request origin and accepted only when same-origin, then emitted as path, query and hash only (blocks `//host`, `/\host` and external schemes). [[src/web/views.tsx#buildSidebarModel]] computes distinct subtree counts, pinned roots first and open ancestors; tag dots render the stored Faved color via role tokens (light/dark-safe). [[src/web/views.tsx#imageSrc]] adds `?v=<updated_at>` to `/img/:id`; list thumbnails (`ListItem`) and the 16:9 detail preview fall back to an inline placeholder when an image fails. Security headers and the strict CSP are set in `createWebApp`; scripts are external only (`theme.js`, `app.js`).
 
@@ -73,10 +73,10 @@ Outbound network access and write authorisation are centralised so no route can 
 
 Tests are offline: they build temporary bookmark databases and never contact real networks.
 
-- `tests/config.test.ts` verifies PZZ Link defaults, private/public MCP switches and ports, port collision rejection, `PZZ_LINK_*` precedence, legacy `FAVED_*` fallbacks and invalid values.
+- `tests/config.test.ts` verifies pzz-link defaults, private/public MCP switches and ports, port collision rejection, `PZZ_LINK_*` precedence, legacy `FAVED_*` fallbacks and invalid values.
 - `tests/domain.test.ts` covers URL normalisation, SSRF IP classification, image type detection (including BMP/TIFF and SVG rejection), metadata extraction, tag queries/writes, bookmark queries/writes, stats/duplicates, exports and all import formats.
-- `tests/mcp.test.ts` drives the MCP servers with the official SDK client and raw fetch: `PZZ Link MCP` name, private token/session errors, SSE + `Mcp-Session-Id`, the 18-tool private list and the 9-tool public read-only allowlist, no-token public access, rejection of public write tool calls, read and write flows, write-disabled mode and import policy.
-- `tests/web.test.ts` checks PZZ Link titles, sidebar tree and tag colors, list thumbnails and fallback markup, versioned image URLs, detail/search/tag routes, infinite-scroll partial fragments and `?page=` fallback, image cache serving, security headers, external-only scripts, `from` same-origin sanitising and the 405 guarantee on every route.
+- `tests/mcp.test.ts` drives the MCP servers with the official SDK client and raw fetch: `pzz-link MCP` name, private token/session errors, SSE + `Mcp-Session-Id`, the 18-tool private list and the 9-tool public read-only allowlist, no-token public access, rejection of public write tool calls, read and write flows, write-disabled mode and import policy.
+- `tests/web.test.ts` checks pzz-link titles, sidebar tree and tag colors, list thumbnails and fallback markup, versioned image URLs, detail/search/tag routes, infinite-scroll partial fragments and `?page=` fallback, image cache serving, security headers, external-only scripts, `from` same-origin sanitising and the 405 guarantee on every route.
 - `tests/server.test.ts` verifies SQLite connection modes: viewer-only, private-MCP-disabled, public-MCP-only and write-disabled deployments open no writer and keep the database read-only; write-enabled private MCP opens WAL and a readonly reader.
 - `tests/init-db.test.ts` checks `bun run db:init` schema creation, read-only opening and refusal to overwrite existing databases.
 - `tests/domain.property.test.ts` (property-based), `tests/mcp-db.tear.ts` (Tear concurrent model) and `tests/add-bookmark.tla.ts` (TLA-ts interleaving model) cover URL normalisation idempotence and the concurrent `add_bookmark` dedupe invariant.

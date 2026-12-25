@@ -110,7 +110,7 @@ export function exportBookmarks(
       if (list) list.push(item);
       else byFolder.set(root, [item]);
     }
-    const lines: string[] = ["# PZZ Link export", ""];
+    const lines: string[] = ["# pzz-link export", ""];
     for (const folder of [...byFolder.keys()].sort()) {
       lines.push(`## ${folder}`, "");
       const rows = [...(byFolder.get(folder) ?? [])].sort((a, b) => {

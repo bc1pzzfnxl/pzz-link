@@ -64,7 +64,7 @@ try {
         ok: true,
         endpoint: url,
         access,
-        server: "PZZ Link MCP",
+        server: "pzz-link MCP",
         version: status.version,
         write_enabled: status.write_enabled,
         items: status.items,

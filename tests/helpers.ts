@@ -102,7 +102,7 @@ export function makeConfig(dir: string, overrides: Partial<AppConfig> = {}): App
     timeoutMs: 2000,
     maxImageBytes: 2 * 1024 * 1024,
     maxPageBytes: 2 * 1024 * 1024,
-    siteName: "PZZ Link",
+    siteName: "pzz-link",
     siteUrl: "http://localhost:8080",
     version: "1.0.0-test",
     ...overrides,

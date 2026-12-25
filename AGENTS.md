@@ -39,13 +39,13 @@ Rules:
 - Once a wish is accepted, everything under `bench/` and `tests/locked/` is **read-only for agents**. Never edit, delete, rename or skip those files. Only a human may change them, by adding `wish-lock: approved` to the commit message or PR.
 - Never make a number pass by special-casing test inputs, shrinking the workload, or weakening a check. If the proof looks wrong, stop and report it.
 
-## PZZ Link project notes
+## pzz-link project notes
 
-PZZ Link is a read-only SSR bookmark viewer (Bun + Hono + SQLite, Geist family typography, list thumbnails) and an integrated **PZZ Link MCP** server (Streamable HTTP, 18 tools) over an existing bookmark SQLite database (Faved schema).
+pzz-link is a read-only SSR bookmark viewer (Bun + Hono + SQLite, Geist family typography, list thumbnails) and an integrated **pzz-link MCP** server (Streamable HTTP, 18 tools) over an existing bookmark SQLite database (Faved schema).
 
 - Commands: `bun run dev`, `bun run dev:portless`, `bun run db:init`, `bun run typecheck`, `bun run lint`, `bun test`, `bun run lat:check`, `bun run mcp:verify`, `bun run fonts:sync`, `bun run check` (all four), `bun run start`.
 - Read `lat.md/lat.md`, `GLOSSARY.md` and `docs/adr/` before changing behaviour; keep `lat.md/` and docs current and run `bun run lat:check`.
-- Branding: user-facing name is **PZZ Link** (`SITE_NAME` default), the MCP server name is **PZZ Link MCP**, and the status tool is `pzz_link_status`; env vars are `PZZ_LINK_*`. Legacy `FAVED_*` env vars remain read-only fallbacks for existing deployments — don't surface "Faved" as the product identity in the UI, MCP name or new env names.
+- Branding: user-facing name is **pzz-link** (`SITE_NAME` default), the MCP server name is **pzz-link MCP**, and the status tool is `pzz_link_status`; env vars are `PZZ_LINK_*`. Legacy `FAVED_*` env vars remain read-only fallbacks for existing deployments — don't surface "Faved" as the product identity in the UI, MCP name or new env names.
 - Invariants: the viewer (`src/web/`) never mutates and never exposes `/mcp`; all writes live in `src/domain/` behind private MCP tools and `PZZ_LINK_MCP_ENABLE_WRITE`; the public MCP is opt-in (`PZZ_LINK_MCP_PUBLIC_ENABLED=false` default), never gets a writer or write/fetch tools, and exposes only `MCP_PUBLIC_TOOL_NAMES`; the private MCP always requires `PZZ_LINK_MCP_TOKEN`; the bookmark schema (`items`, `tags`, `items_tags`, `users`) stays untouched; MCP tool names/schemas/envelopes stay stable (18 private tools, 9 public read tools); URL/image fields are read raw; outbound fetches go through `src/domain/ssrf.ts`; list thumbnails use versioned `/img/:id?v=<updated_at>` URLs with a placeholder on failure.
 - Viewer interactivity: SSR routes and no-JS fallbacks stay intact; `public/app.js` progressively enhances search/category views from the inert `<template id="pzz-data">` snapshot (ADR 0008). Client search scoring/row markup must stay in parity with `src/web/`; the locked proof is `sh bench/instant-ui/run.sh`.
 - Never commit `.env*` secrets, real databases, image caches, exports or personal bookmark data; use synthetic fixtures and copies in `/tmp`.

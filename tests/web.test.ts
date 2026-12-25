@@ -37,7 +37,7 @@ describe("web viewer pages", () => {
       const html = await response.text();
       expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
       expect(html).toContain('<html lang="en">');
-      expect(html).toContain("<title>All bookmarks · PZZ Link</title>");
+      expect(html).toContain("<title>All bookmarks · pzz-link</title>");
       expect(html).toContain('id="sidebar"');
       expect(html).toContain('href="/tag/Dev"');
       expect(html).toContain('href="/tag/Dev/Tooling/DB"');
@@ -138,7 +138,7 @@ describe("web viewer pages", () => {
       const agents = await app.request("/search?q=agents");
       expect(agents.status).toBe(200);
       const agentsHtml = await agents.text();
-      expect(agentsHtml).toContain("<title>Search · PZZ Link</title>");
+      expect(agentsHtml).toContain("<title>Search · pzz-link</title>");
       expect(agentsHtml).toContain("AI Agents guide");
       expect(countClass(agentsHtml, "item")).toBe(1);
       expect(agentsHtml).toContain("1 result for “agents”");
@@ -168,7 +168,7 @@ describe("web viewer pages", () => {
       const response = await app.request("/bookmark/101?from=%2Ftag%2FDev");
       expect(response.status).toBe(200);
       const html = await response.text();
-      expect(html).toContain("<title>TypeScript SQL · PZZ Link</title>");
+      expect(html).toContain("<title>TypeScript SQL · pzz-link</title>");
       expect(html).toContain('<a class="back" href="/tag/Dev">');
       expect(html).toContain("← Back");
       expect(html).toContain("Open link ↗");

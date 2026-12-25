@@ -1,18 +1,18 @@
 ---
 name: pzz-link-setup
 description: >-
-  Configure and self-host PZZ Link from a fresh checkout or Docker deployment.
-  Use when installing PZZ Link, onboarding a new bookmark database, writing or
+  Configure and self-host pzz-link from a fresh checkout or Docker deployment.
+  Use when installing pzz-link, onboarding a new bookmark database, writing or
   reviewing its .env file, choosing public/private MCP endpoints, setting the
   public SITE_URL, configuring a reverse proxy, or checking a self-hosted
-  instance before going live. Triggers on "setup PZZ Link", "self-host",
-  "configure .env", "deploy PZZ Link", "new PZZ Link instance", "environment
+  instance before going live. Triggers on "setup pzz-link", "self-host",
+  "configure .env", "deploy pzz-link", "new pzz-link instance", "environment
   variables", "MCP URL", "reverse proxy", "first run".
 ---
 
-# PZZ Link — self-host setup
+# pzz-link — self-host setup
 
-PZZ Link is configured **only through environment variables** (`.env` or
+pzz-link is configured **only through environment variables** (`.env` or
 container environment). There is no admin panel and no runtime settings route.
 Guide the user through the checklist below, ask for values that cannot be
 inferred, and never put real secrets in the repository.
@@ -28,7 +28,7 @@ editing `.env`:
 | Bookmark database | `PZZ_LINK_DB_PATH` | Default `./data/faved.db`. Must be in the Faved-compatible schema (`items`, `tags`, `items_tags`, `users`) or created empty with `bun run db:init`. |
 | Image cache | `PZZ_LINK_IMAGE_DIR` | Default `<dirname(dbPath)>/img`. Must be writable; existing `<dir>/<item_id>/<md5(url)>.<ext>` cache is reused. |
 | Viewer bind | `UI_HOST`, `UI_PORT` | Default `127.0.0.1:8080`; use `0.0.0.0` in Docker. `UI_PORT=0` disables the viewer. |
-| Site name | `SITE_NAME` | Default `PZZ Link`. |
+| Site name | `SITE_NAME` | Default `pzz-link`. |
 | Private MCP switch | `PZZ_LINK_MCP_ENABLED` | Default `true`. Set `false` if no private MCP should listen. |
 | Private MCP address | `PZZ_LINK_MCP_HOST`, `PZZ_LINK_MCP_PORT` | Default `127.0.0.1:8090` (`0.0.0.0` in Docker). `PZZ_LINK_MCP_PORT=0` also disables it. |
 | Private MCP token | `PZZ_LINK_MCP_TOKEN` | **Mandatory when private MCP is enabled.** Generate with `openssl rand -hex 32`. Clients send `Authorization: Bearer <token>`. |
@@ -45,7 +45,7 @@ bun run db:init
 ```
 
 `db:init` creates parent directories, writes the Faved-compatible schema and
-refuses to overwrite an existing database. For an existing Faved/PZZ Link
+refuses to overwrite an existing database. For an existing Faved/pzz-link
 data directory, point `PZZ_LINK_DB_PATH` and `PZZ_LINK_IMAGE_DIR` at it instead.
 
 ## 2. Produce the `.env`
