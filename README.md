@@ -4,6 +4,24 @@
 
 Built with Bun, Hono and SQLite — no client framework, no build step. All interface copy is in English. Typography uses the [Geist](https://vercel.com/font) family over a monochrome light/dark palette: Geist Serif titles, Geist Sans body text, Geist Mono metadata and a Geist Pixel wordmark.
 
+## How links get in
+
+The viewer has no write controls or mutation routes. You send links to an agent connected to the private MCP; the agent calls tools such as `add_bookmark`, `update_bookmark` and `tag_bookmarks`, and the viewer reflects the result from SQLite. The optional public MCP is read-only as well.
+
+### How a link reaches the viewer
+
+You send links to an agent; it writes through the private MCP. The website only reads SQLite.
+
+```text
+┌────────────────────┐     ┌─────────────────────┐     ┌─────────────────┐
+│ Send link to agent │ ──► │ Agent → private MCP │ ──► │ Viewer shows it │
+└────────────────────┘     └─────────────────────┘     └─────────────────┘
+```
+
+*How a link reaches the viewer. Send link to agent, then Agent → private MCP, then Viewer shows it*
+
+Source: pzz-link architecture (ADR 0001, ADR 0007)
+
 ![pzz-link bookmark viewer](docs/assets/screenshot.png)
 
 ## Features

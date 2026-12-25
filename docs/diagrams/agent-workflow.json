@@ -1,0 +1,7 @@
+{
+  "kind": "flow",
+  "title": "How a link reaches the viewer",
+  "intent": "You send links to an agent; it writes through the private MCP. The website only reads SQLite.",
+  "source": "pzz-link architecture (ADR 0001, ADR 0007)",
+  "data": ["Send link to agent", "Agent → private MCP", "Viewer shows it"]
+}
