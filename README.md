@@ -22,6 +22,8 @@ You send links to an agent; it writes through the private MCP. The website only 
 
 Source: pzz-link architecture (ADR 0001, ADR 0007)
 
+See [docs/agent-triage.md](docs/agent-triage.md) for the full agent workflow: system prompt, triage skill, offline helper, multi-stage taxonomy and safety rules.
+
 ![pzz-link bookmark viewer](docs/assets/screenshot.png)
 
 ## Features
