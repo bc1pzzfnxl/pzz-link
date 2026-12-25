@@ -1,6 +1,6 @@
 ---
 name: pzz-init
-description: Use to add or install pzz in an existing Bun project and run the whole pzz toolbox (portless, lat.md, env.style, Tear, TLA-ts, glyph-kit, Wish, deepsec and the managed AGENTS.md notice) without asking the user to type commands. Triggers on "pzz init", "pzz setup", "pzz update", "add pzz to this project", "install pzz", "set up the pzz toolbox", "bootstrap pzz", "initialize pzz", "update pzz", "refresh AGENTS.md pzz notice". Not for configuring a single tool when pzz is already initialized (use that tool's skill).
+description: Use to add or install pzz in an existing Bun project and run the whole pzz toolbox (portless, lat.md, env.style, Tear, TLA-ts, glyph-kit, Vite+, Wish, deepsec and the managed AGENTS.md notice) without asking the user to type commands. Triggers on "pzz init", "pzz setup", "pzz update", "add pzz to this project", "install pzz", "set up the pzz toolbox", "bootstrap pzz", "initialize pzz", "update pzz", "refresh AGENTS.md pzz notice". Not for configuring a single tool when pzz is already initialized (use that tool's skill).
 ---
 
 # pzz init
@@ -41,18 +41,27 @@ bun run pzz:init
 ```
 
 - Adds `portless@0.19.0`, `lat.md@0.13.14`, `env.style@1.0.1`,
-  `@anomaly/tear@0.4.0` and `tla@0.0.24` as exact devDependencies when missing
-  (existing versions are left alone and mismatches are noted).
-- Installs all nine `.agents/skills/pzz-*/SKILL.md` skills recursively.
+  `@anomaly/tear@0.4.0`, `tla@0.0.24` and `vite-plus@1.12.0` as exact
+  devDependencies when missing (existing versions are left alone and
+  mismatches are noted).
+- Installs all ten `.agents/skills/pzz-*/SKILL.md` skills recursively.
   `pzz-portless` also ships `references/portless.md`; `pzz-tla` ships its
   `draw.ts`, `layout.ts` and `statechart.ts` helpers; `pzz-glyph-kit` ships its
   self-contained scripts, reference, examples and templates (no npm dependency;
   its scripts need Node.js 18+).
+- Adds missing Vite+ scripts (`check` → `vp check`, `lint`, `format`,
+  `format:check`, `typecheck` → `vp check --no-fmt --no-lint`) and, when no
+  `vite.config.*` exists, writes `vite.config.ts` with `lint.options.typeAware`
+  and `typeCheck`, ignoring `.agents/**`, `.deepsec/**`, `.wish/**` and
+  `scripts/wish-*`. Existing configs and custom scripts are preserved; an
+  existing non-Vite+ Vite config gets a warning to run `vp migrate`. Vite+
+  requires Node.js `^22.18 || ^24.11 || >=26`.
 - Writes `pzz:init` and `pzz:update` scripts only when missing or still equal
   to a known pzz default. A custom script is preserved. The removed `pzz:logo`
   script is cleaned up when it is a former pzz logo command. `pzz:update` is
   `bun add -d @bc1pzzfnxl/pzz@latest && bun run pzz:init`.
-- Wires `dev:portless`, `lat:init`, `lat:check`; runs `lat init` with defaults
+- Wires `dev:portless`, `dev:test` (`pzz dev-test`), `lat:init`, `lat:check`;
+  runs `lat init` with defaults
   (run `bun run lat:init` interactively later for agent hooks and the
   `lat-md` skill). No harness-specific plugin files are generated.
 - Installs the Wish kit (`.wish.json` with `"viz": true`, `scripts/wish-*`,
@@ -88,10 +97,11 @@ git status --short
 bun run lat:check
 ```
 
-Check `package.json`, `.agents/skills/pzz-*`, `AGENTS.md` (managed notice and
-Wish section), `lat.md/`, `.wish.json`, `scripts/wish-*`,
-`.github/workflows/wish-lock.yml` and `.deepsec/deepsec.config.ts` when the
-scaffold was planned. Report exactly what changed.
+Check `package.json` (including `vite-plus`, `dev:test` and `check`/`lint`/
+`format`/`format:check`/`typecheck` scripts), `vite.config.ts` when planned, `.agents/skills/pzz-*`,
+`AGENTS.md` (managed notice and Wish section), `lat.md/`, `.wish.json`,
+`scripts/wish-*`, `.github/workflows/wish-lock.yml` and
+`.deepsec/deepsec.config.ts` when the scaffold was planned. Report exactly what changed.
 
 ## Rules
 

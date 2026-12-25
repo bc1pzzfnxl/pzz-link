@@ -1,6 +1,6 @@
 ---
 name: pzz-portless
-description: Set up and use portless in a pzz project for named local dev server URLs (e.g. https://myapp.localhost instead of http://localhost:3000). Use when configuring portless, dev:portless, portless.json, the local proxy, .localhost domains, or troubleshooting port/proxy issues. Not for bootstrapping pzz itself (use pzz-init).
+description: Set up and use portless in a pzz project for named local dev server URLs (e.g. https://myapp.localhost instead of http://localhost:3000). Use when configuring portless, dev:portless, portless.json, the local proxy, starting a dev server or browser smoke-testing a local app, .localhost domains, or troubleshooting port/proxy issues. Not for bootstrapping pzz itself (use pzz-init).
 ---
 
 # Portless
@@ -24,10 +24,33 @@ Replace port numbers with stable, named `.localhost` URLs. For humans and agents
   explicitly asks for it. Use the local devDependency and scripts.
 - If there is no `dev` script, `pzz init` warns and leaves portless unwired;
   add one first.
+- `pzz dev-test` (wired as `dev:test` by `pzz init` when a `dev` script
+  exists) runs the project's existing `check`, `test`, `test:tear`,
+  `tla:check`, `lat:check` and `build` scripts, then starts the dev server
+  through portless and smoke-tests its `.localhost` URL. It reuses a running
+  proxy and only stops a proxy it started; `DEV_TEST_EXPECT`,
+  `DEV_TEST_TIMEOUT_MS`, `PORTLESS_PORT` and `PORTLESS_HTTPS` configure it.
+- To make a plain `bun run dev` execute portless, set `"dev": "portless"`, keep
+  the framework command in `"dev:app"` and add `"script": "dev:app"` to
+  `portless.json` (or the `package.json` `"portless"` key). `pzz init`
+  preserves existing scripts and keeps `dev:portless` available.
 - A `portless.json` at the project root is respected. In a monorepo, keep one
   `portless.json` at the repo root and let portless discover packages.
 - Official docs and agent index: [portless.sh](https://portless.sh) and
   [llms.txt](https://portless.sh/llms.txt).
+
+## Non-interactive and agent environments
+
+- With a TTY and sudo, `bun run dev:portless` can auto-start the HTTPS proxy on
+  port 443. Without a TTY or sudo (agents, CI, sandboxes), pre-start the proxy
+  once on an unprivileged high port, then run the app:
+  `bunx portless proxy start --port 1355 --https` (or `--no-tls` for plain HTTP
+  when the browser cannot trust the local CA), then `bun run dev:portless`.
+- The URL includes the port, for example `https://myapp.localhost:1355` or
+  `http://myapp.localhost:1355` with `--no-tls`. Verify with
+  `bunx portless list`, `bunx portless doctor`, or
+  `curl --cacert ~/.portless/ca.pem https://myapp.localhost:1355/`. Stop the
+  proxy with `bunx portless proxy stop` when finished.
 
 ## Quick start
 

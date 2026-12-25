@@ -22,3 +22,5 @@ coverage/
 .wish/
 
 .tear-failures/
+*.tgz
+lat.md/.cache/

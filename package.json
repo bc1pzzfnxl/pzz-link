@@ -2,31 +2,27 @@
   "name": "pzz-link",
   "version": "1.0.0",
   "description": "Lightweight read-only bookmark viewer with an integrated PZZ Link MCP server over SQLite",
-  "type": "module",
+  "keywords": [
+    "bookmarks",
+    "bun",
+    "hono",
+    "mcp",
+    "model-context-protocol",
+    "pzz-link",
+    "self-hosted",
+    "sqlite"
+  ],
+  "homepage": "https://github.com/bc1pzzfnxl/pzz-link#readme",
+  "bugs": {
+    "url": "https://github.com/bc1pzzfnxl/pzz-link/issues"
+  },
   "license": "MIT",
   "author": "bc1pzzfnxl <bc1pzzfnxl@proton.me>",
-  "homepage": "https://github.com/bc1pzzfnxl/pzz-link#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bc1pzzfnxl/pzz-link.git"
   },
-  "bugs": {
-    "url": "https://github.com/bc1pzzfnxl/pzz-link/issues"
-  },
-  "keywords": [
-    "bookmarks",
-    "mcp",
-    "model-context-protocol",
-    "sqlite",
-    "bun",
-    "hono",
-    "self-hosted",
-    "pzz-link"
-  ],
-  "packageManager": "bun@1.5.0",
-  "engines": {
-    "bun": ">=1.4.0"
-  },
+  "type": "module",
   "scripts": {
     "dev": "bun --watch src/server.ts",
     "start": "bun src/server.ts",
@@ -42,7 +38,10 @@
     "dev:portless": "portless",
     "lat:init": "lat init",
     "lat:check": "lat check",
-    "db:init": "bun scripts/init-db.ts"
+    "db:init": "bun scripts/init-db.ts",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
+    "dev:test": "pzz dev-test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
@@ -52,7 +51,7 @@
   },
   "devDependencies": {
     "@anomaly/tear": "0.4.0",
-    "@bc1pzzfnxl/pzz": "^1.0.0",
+    "@bc1pzzfnxl/pzz": "^1.2.0",
     "@biomejs/biome": "^2.6.12",
     "@types/bun": "^1.5.0",
     "env.style": "1.0.1",
@@ -62,6 +61,11 @@
     "portless": "0.19.0",
     "tla": "0.0.24",
     "tsrs": "7.1.0",
-    "typescript": "^7.1.2"
-  }
+    "typescript": "^7.1.2",
+    "vite-plus": "1.12.0"
+  },
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "packageManager": "bun@1.5.0"
 }
