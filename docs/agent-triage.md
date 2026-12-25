@@ -89,8 +89,8 @@ A good triage skill is procedural, not just a taxonomy dump. The reference skill
 2. **MCP tool list.** The `mcp__pzz_link__*` tools available to the agent.
 3. **Workflow.**
    1. Deduplicate with `get_bookmark(url=...)` and, if needed, `search_bookmarks` / `find_duplicates` for alternate URLs.
-   2. Fetch metadata with `fetch_url_metadata` (or your agent's web/browser tool) and never invent a title or image.
-   3. Classify using the taxonomy rules and live `get_tag` lookups; verify the target is a leaf and exists before writing.
+   2. Fetch metadata with `fetch_url_metadata` (or your agent's web/browser tool) and never invent a title or image. Be curious: inspect README/docs/DOM and collect as many real keywords as possible before suggesting a path.
+   3. Classify using the helper suggestions (`suggest --keywords ...`), the taxonomy rules and live `get_tag` lookups; verify the target is a leaf and exists before writing.
    4. Insert with `add_bookmark(..., create_missing_tags=false, dedupe="error")`.
    5. Add the image with a separate `update_bookmark(id=..., image=...)`: `add_bookmark` has no `image` field and ignores one passed at insert time.
    6. Verify with `get_bookmark(id=...)` and check `tag_paths` before replying.
@@ -110,7 +110,7 @@ Recommended subcommands:
 | Command | Purpose |
 |---|---|
 | `extract <message>` | Pull out URLs, strip tracking parameters, sort query strings, report hostname. |
-| `suggest --url --title --description --text` | Score existing leaf paths using curated keyword rules plus tag/title/description token overlap; return reasons, confidence and warnings. |
+| `suggest --url --title --description --text --keywords` | Score existing leaf paths using curated keyword rules plus tag/title/description token overlap; `--keywords` accepts terms harvested from docs/README/DOM; returns reasons, confidence and warnings. |
 | `validate --path <path>` | Check the path exists, is a leaf, is not a legacy/deprecated path, and show its description. |
 | `lint-taxonomy` | Check the bundled snapshot for duplicate paths, missing descriptions, broken parents/children and deprecated paths. |
 | `self-test` | Run deterministic checks on URL normalization, suggestions, validation and lint. |
@@ -119,6 +119,7 @@ Rules for using the helper:
 
 - It is a hint engine, not an authority: the agent still calls `get_bookmark`, `get_tag` and the write tools through MCP.
 - It never writes bookmarks, creates tags or touches SQLite.
+- **Be curious:** after fetching metadata, read the page, README/docs and package/DOM text and harvest as many real keywords as possible (category noun, stack/runtime, formats, protocols, CLI/package names, deployment model, license). Pass them with `--keywords` (and `--text`) to `suggest`; never invent keywords.
 - If `suggest` returns no strong candidate, propose a new path in one line instead of creating it.
 - Refresh its taxonomy snapshot whenever the database taxonomy changes.
 
