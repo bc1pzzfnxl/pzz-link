@@ -73,14 +73,8 @@
   --content-w: 760px;
   --measure: 65ch;
 
-  /* Faved tag colors, mapped to readable swatches in both themes. */
-  --tag-gray: #6b7280;
-  --tag-green: #15803d;
-  --tag-red: #b91c1c;
-  --tag-yellow: #a16207;
-  --tag-aqua: #0e7490;
-  --tag-white: #ffffff;
-  --tag-black: #111111;
+  /* Neutral fallback before /tags.css loads; tag dots use generated colors. */
+  --tag-dot-fallback: #6b7280;
   --tag-ring: rgb(17 17 17 / 0.18);
 }
 
@@ -99,13 +93,7 @@ html.dark-mode {
   --panel: #141416;
   --selection-bg: #ffffff;
   --selection-fg: #111111;
-  --tag-gray: #9ca3af;
-  --tag-green: #4ade80;
-  --tag-red: #f87171;
-  --tag-yellow: #facc15;
-  --tag-aqua: #22d3ee;
-  --tag-white: #f4f4f5;
-  --tag-black: #a1a1aa;
+  --tag-dot-fallback: #9ca3af;
   --tag-ring: rgb(255 255 255 / 0.22);
 }
 
@@ -395,35 +383,7 @@ button {
   height: 7px;
   border: 1px solid var(--tag-ring);
   border-radius: 999px;
-  background: var(--tag-gray);
-}
-
-.tag-color-gray {
-  background: var(--tag-gray);
-}
-
-.tag-color-green {
-  background: var(--tag-green);
-}
-
-.tag-color-red {
-  background: var(--tag-red);
-}
-
-.tag-color-yellow {
-  background: var(--tag-yellow);
-}
-
-.tag-color-aqua {
-  background: var(--tag-aqua);
-}
-
-.tag-color-white {
-  background: var(--tag-white);
-}
-
-.tag-color-black {
-  background: var(--tag-black);
+  background: var(--tag-dot-fallback);
 }
 
 .tag-title {

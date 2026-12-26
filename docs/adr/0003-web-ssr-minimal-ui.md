@@ -17,7 +17,7 @@ The viewer should feel as light as possible on a Raspberry Pi and mobile, be str
 - Sidebar categories use native `<details>/<summary>` with a CSS `+`/`−` marker. Server-rendered ancestors of the active tag are `open`; client JS restores other previously opened branches. Pinned root tags appear first in a "Pinned" section, the rest under "Categories". Sidebar counts are distinct bookmarks per subtree.
 - Use the blog's light/dark color tokens: light `#ffffff` background, `#111111` headings, `#374151` text, `#e5e7eb` borders; dark `#111111` background, `#ffffff` headings, `#d1d5db` text, `#27272a` borders. Sharp-to-4px radii, uppercase mono micro-labels, compact rows separated by hairlines.
 - Serve item images through `GET /img/:id` (proxying and caching as described in ADR 0001). Image responses carry `nosniff` and a restrictive CSP.
-- Routes: `/`, `/?untagged=1`, `/tag/<path>`, `/search?q=`, `/bookmark/<id>?from=…`, `/img/<id>`, `/healthz`. Everything else: 404 page for GET/HEAD, 405 with `Allow: GET, HEAD` for any other method.
+- Routes: `/`, `/?untagged=1`, `/tag/<path>`, `/search?q=`, `/bookmark/<id>?from=…`, `/img/<id>`, `/tags.css`, `/healthz`. Everything else: 404 page for GET/HEAD, 405 with `Allow: GET, HEAD` for any other method.
 - Every static UI string — headings, labels, ARIA labels, placeholders, empty states, page titles — is English (`<html lang="en">`). Bookmark and tag content keeps the language stored in SQLite.
 
 ## Consequences

@@ -45,10 +45,11 @@ describe("web viewer pages", () => {
       expect(html).toContain('href="/tag/Dev/Tooling/Local%20Dev"');
       expect(html).toContain("Pinned");
       expect(html).toContain("Categories");
-      expect(html).toContain("tag-dot tag-color-green");
-      expect(html).toContain("tag-dot tag-color-yellow");
-      expect(html).toContain("tag-dot tag-color-aqua");
-      expect(html).toContain("tag-dot tag-color-red");
+      expect(html).toContain('href="/tags.css"');
+      expect(html).toContain('class="tag-dot" data-tag-id="1"');
+      expect(html).toContain('class="tag-dot" data-tag-id="2"');
+      expect(html).toContain('class="tag-dot" data-tag-id="5"');
+      expect(html).not.toContain("tag-color-");
       expect(html).toContain("Untagged");
       expect(html).toContain("Read only");
       expect(countClass(html, "item")).toBe(5);
@@ -280,7 +281,15 @@ describe("web viewer pages", () => {
 describe("web viewer read-only guarantees", () => {
   test("every mutation method is rejected with 405 on every route", async () => {
     await withWeb(async ({ app }) => {
-      const targets = ["/", "/tag/Dev", "/search?q=font", "/bookmark/101", "/img/101", "/unknown"];
+      const targets = [
+        "/",
+        "/tag/Dev",
+        "/search?q=font",
+        "/bookmark/101",
+        "/img/101",
+        "/tags.css",
+        "/unknown",
+      ];
       for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
         for (const path of targets) {
           const response = await app.request(path, { method });
@@ -313,8 +322,24 @@ describe("web viewer read-only guarantees", () => {
       expect(cssText).toContain("Geist Pixel");
       expect(cssText).toContain(".item-thumb");
       expect(cssText).toContain(".tag-dot");
+      expect(cssText).toContain("--tag-dot-fallback");
+      expect(cssText).not.toContain("--tag-gray");
       expect(cssText).toContain(".load-more-btn");
       expect(cssText).not.toContain("Departure");
+
+      const tagsCss = await app.request("/tags.css");
+      expect(tagsCss.status).toBe(200);
+      expect(tagsCss.headers.get("content-type")).toBe("text/css; charset=utf-8");
+      expect(tagsCss.headers.get("cache-control")).toBe("no-store");
+      expect(tagsCss.headers.get("content-security-policy")).toContain("style-src 'self'");
+      const tagsCssText = await tagsCss.text();
+      for (const id of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        expect(tagsCssText).toContain(`.tag-dot[data-tag-id="${id}"]`);
+        expect(tagsCssText).toContain(`html.dark-mode .tag-dot[data-tag-id="${id}"]`);
+      }
+      expect(tagsCssText).toMatch(/#[0-9a-f]{6}/);
+      expect(tagsCssText).not.toContain("<");
+      expect(tagsCssText).not.toContain("style=");
 
       for (const [path, minimumBytes] of [
         ["/fonts/Geist-Variable.woff2", 60000],

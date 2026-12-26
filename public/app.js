@@ -106,7 +106,6 @@
   // view still has an SSR route (no-JS fallback) and the URL/history are kept
   // in sync.
   var PAGE_SIZE = 50;
-  var TAG_COLORS = ["gray", "green", "red", "yellow", "aqua", "white", "black"];
   var IMAGE_FALLBACK =
     '<svg class="image-fallback-icon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">' +
     '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor"></rect>' +
@@ -162,11 +161,6 @@
     return version
       ? "/img/" + item.id + "?v=" + encodeURIComponent(version)
       : "/img/" + item.id;
-  }
-
-  function tagColorClass(color) {
-    var valid = TAG_COLORS.indexOf(color) >= 0 ? color : "gray";
-    return "tag-color-" + valid;
   }
 
   function searchHref(query) {
@@ -425,7 +419,7 @@
     }
 
     function tagDot(tag) {
-      return '<span class="tag-dot ' + tagColorClass(tag.color) + '" aria-hidden="true"></span>';
+      return '<span class="tag-dot" data-tag-id="' + escapeHtml(String(tag.id)) + '" aria-hidden="true"></span>';
     }
 
     function renderRow(item, from) {

@@ -1,6 +1,5 @@
 /** @jsxImportSource hono/jsx */
 import type { AppConfig } from "../config.ts";
-import { TAG_COLORS } from "../domain/time.ts";
 import type { Collection, CompactItem, FullItem, TagRow } from "../domain/types.ts";
 import { displayHost } from "../domain/url.ts";
 
@@ -93,28 +92,14 @@ export function buildSidebarModel(
   };
 }
 
-function tagColorClass(color: string): string {
-  const valid = (TAG_COLORS as readonly string[]).includes(color) ? color : "gray";
-  return `tag-color-${valid}`;
+function TagDot({ tagId }: { tagId: number }) {
+  return <span class="tag-dot" data-tag-id={tagId} aria-hidden="true" />;
 }
 
-function TagDot({ color }: { color: string }) {
-  return <span class={`tag-dot ${tagColorClass(color)}`} aria-hidden="true" />;
-}
-
-function TagChip({
-  tagId,
-  path,
-  collection,
-}: {
-  tagId: number;
-  path: string;
-  collection: Collection;
-}) {
-  const color = collection.tags.get(tagId)?.color ?? "gray";
+function TagChip({ tagId, path }: { tagId: number; path: string }) {
   return (
     <a class="tag-chip" href={tagHref(path)}>
-      <TagDot color={color} />
+      <TagDot tagId={tagId} />
       <span>{path}</span>
     </a>
   );
@@ -133,7 +118,7 @@ function TagBranch({ tagId, model }: { tagId: number; model: SidebarModel }) {
       aria-current={isActive ? "page" : undefined}
     >
       <span class="tag-label">
-        <TagDot color={tag.color} />
+        <TagDot tagId={tagId} />
         <span class="tag-title">{tag.title}</span>
       </span>
       <span class="count">{count}</span>
@@ -299,6 +284,7 @@ export function Layout({
           crossorigin="anonymous"
         />
         <link rel="stylesheet" href="/style.css" />
+        <link rel="stylesheet" href="/tags.css" />
       </head>
       <body>
         <a class="skip-link" href="#main">
@@ -456,14 +442,7 @@ export function BookmarkRow({
           <span class="item-host">{host}</span>
           {item.tag_ids.map((tagId, index) => {
             const path = collection.paths.get(tagId) ?? String(tagId);
-            return (
-              <TagChip
-                key={tagId}
-                tagId={tagId}
-                path={item.tag_paths[index] ?? path}
-                collection={collection}
-              />
-            );
+            return <TagChip key={tagId} tagId={tagId} path={item.tag_paths[index] ?? path} />;
           })}
         </div>
         {description && <p class="item-desc">{description}</p>}
@@ -555,14 +534,7 @@ export function DetailView({
         <div class="detail-tags">
           {item.tag_ids.map((tagId, index) => {
             const path = collection.paths.get(tagId) ?? String(tagId);
-            return (
-              <TagChip
-                key={tagId}
-                tagId={tagId}
-                path={item.tag_paths[index] ?? path}
-                collection={collection}
-              />
-            );
+            return <TagChip key={tagId} tagId={tagId} path={item.tag_paths[index] ?? path} />;
           })}
         </div>
       )}

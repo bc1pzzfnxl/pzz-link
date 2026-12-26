@@ -7,6 +7,7 @@ import { compactItem, findItemById, fullItem, loadCollection } from "../domain/c
 import { contentTypeForExtension, getOrFetchImage } from "../domain/images.ts";
 import { DEFAULT_USER_AGENT, filterItems, sortItems } from "../domain/items.ts";
 import type { Collection } from "../domain/types.ts";
+import { renderTagPaletteCss } from "./tag-palette.ts";
 import {
   BookmarkList,
   buildSidebarModel,
@@ -177,6 +178,17 @@ export function createWebApp(ctx: WebContext): Hono {
       });
     });
   }
+
+  app.get("/tags.css", () => {
+    const collection = loadCollection(db);
+    return new Response(renderTagPaletteCss(collection), {
+      headers: {
+        "Content-Type": "text/css; charset=utf-8",
+        "Cache-Control": "no-store",
+        ...SECURITY_HEADERS,
+      },
+    });
+  });
 
   app.get("/healthz", (c) => c.json({ ok: true, service: "pzz-link" }));
 
