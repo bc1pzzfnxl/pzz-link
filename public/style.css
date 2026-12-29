@@ -481,12 +481,15 @@ details[open] > .tag-summary::before {
 }
 
 .sidebar-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 14px 9px 4px;
+  padding: 14px 9px 6px;
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: var(--text-label);
@@ -494,6 +497,7 @@ details[open] > .tag-summary::before {
   letter-spacing: 0.05em;
   line-height: 1.4;
   text-transform: uppercase;
+  background: var(--bg);
   border-top: 1px solid var(--soft-border);
 }
 
