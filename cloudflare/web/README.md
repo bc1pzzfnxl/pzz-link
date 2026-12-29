@@ -25,4 +25,4 @@ La conception, l'audit, les limites Free et les dépendances D1/MCP sont dans
 ## Current behaviour notes (2026-12-29)
 
 - `INSTANT_UI=off` keeps the full inline snapshot out of pages, but `public/app.js` now provides a debounced server-backed live search fallback against `/search?q=…&partial=1`; partial responses include `meta` and `remaining`.
-- The sidebar footer includes an `Add MCP` button when `MCP_PUBLIC_ENABLED` is not explicitly disabled. Its dialog shows a copyable public MCP client config derived from `SITE_URL` (or the request origin); the private endpoint and token are never exposed.
+- The top bar includes an `Add MCP` button next to `Theme` when `MCP_PUBLIC_ENABLED` is not explicitly disabled. Its dialog shows a copyable public MCP client config derived from `SITE_URL` (or the request origin); the private endpoint and token are never exposed.

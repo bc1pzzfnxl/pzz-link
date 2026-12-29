@@ -160,18 +160,17 @@ async function sidebarHtmlFor(
   cache: CacheLike | null,
   ctx: ExecutionContextLike | undefined,
   snapshot: SidebarSnapshot,
-  showMcp: boolean,
 ): Promise<string | null> {
   if (!cache || config.sidebarCacheTtlSeconds <= 0 || c.req.method !== "GET") return null;
   const origin = new URL(c.req.url).origin;
   const key = cacheRequest(
     origin,
-    `/_pzz/cache/sidebar-html?v=2&site=${encodeURIComponent(config.siteName)}&mcp=${showMcp ? "1" : "0"}`,
+    `/_pzz/cache/sidebar-html?v=3&site=${encodeURIComponent(config.siteName)}`,
   );
   const hit = await cacheGet(cache, key);
   if (hit) return await hit.text();
   const model = buildSidebarModel(snapshot, null, false);
-  const html = renderSidebarHtml(model, config.siteName, showMcp);
+  const html = renderSidebarHtml(model, config.siteName);
   const response = new Response(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
@@ -490,7 +489,7 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
     const mcpUrl = publicMcpUrl(c, config);
     const defaultSidebarHtml =
       spec.kind === "all" || spec.kind === "search"
-        ? await sidebarHtmlFor(c, config, cache, ctx, snapshot, mcpUrl !== null)
+        ? await sidebarHtmlFor(c, config, cache, ctx, snapshot)
         : null;
 
     if (spec.kind === "tag") {
@@ -582,7 +581,7 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
     const snapshotJson = await inlineSnapshotFor(c, config, model, snapshot);
     const sidebarHtml =
       item.tag_ids.length === 0
-        ? await sidebarHtmlFor(c, config, cache, ctx, snapshot, mcpUrl !== null)
+        ? await sidebarHtmlFor(c, config, cache, ctx, snapshot)
         : null;
     const response = htmlResponse(
       String(

@@ -15,6 +15,7 @@ function stripTemplate(html: string): string {
 
 function stripWorkerMcpUi(html: string): string {
   return html
+    .replace(/<div class="topbar-actions">([\s\S]*?)<\/div>/, "$1")
     .replace(/<button type="button" class="mcp-add-btn"[\s\S]*?<\/button>/, "")
     .replace(/<dialog id="mcp-dialog"[\s\S]*?<\/dialog>/, "");
 }

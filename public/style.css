@@ -236,12 +236,45 @@ button {
   font-size: var(--text-control);
   font-weight: 500;
   line-height: 1;
+  white-space: nowrap;
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 4px;
 }
 
 .theme-btn:hover {
+  color: var(--heading);
+  border-color: var(--heading);
+}
+
+.topbar-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.topbar-actions .theme-btn {
+  margin: 0;
+}
+
+.mcp-add-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 11px;
+  color: var(--muted);
+  font-size: var(--text-control);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.mcp-add-btn:hover {
   color: var(--heading);
   border-color: var(--heading);
 }
@@ -481,15 +514,12 @@ details[open] > .tag-summary::before {
 }
 
 .sidebar-foot {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 14px 9px 6px;
+  padding: 14px 9px 4px;
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: var(--text-label);
@@ -497,31 +527,11 @@ details[open] > .tag-summary::before {
   letter-spacing: 0.05em;
   line-height: 1.4;
   text-transform: uppercase;
-  background: var(--bg);
   border-top: 1px solid var(--soft-border);
 }
 
 .sidebar-foot span:first-child {
   text-transform: none;
-}
-
-.mcp-add-btn {
-  padding: 3px 7px;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-}
-
-.mcp-add-btn:hover {
-  color: var(--heading);
-  border-color: var(--heading);
 }
 
 .mcp-dialog {
@@ -1080,6 +1090,7 @@ details[open] > .tag-summary::before {
   }
 
   .theme-btn,
+  .mcp-add-btn,
   .menu-btn {
     min-height: 40px;
   }
@@ -1158,6 +1169,24 @@ details[open] > .tag-summary::before {
 }
 
 @media (max-width: 520px) {
+  .topbar {
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .theme-btn,
+  .mcp-add-btn {
+    padding-inline: 8px;
+  }
+
   .main {
     padding: 24px 14px 56px;
   }

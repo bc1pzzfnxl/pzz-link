@@ -71,6 +71,10 @@ describe("viewer pages", () => {
       expect(html).toContain('class="mcp-add-btn"');
       expect(html).toContain('data-mcp-open');
       expect(html).toContain('aria-controls="mcp-dialog"');
+      expect(html).toMatch(
+        /<header class="topbar">[\s\S]*<div class="topbar-actions">[\s\S]*class="mcp-add-btn"[\s\S]*id="theme-btn"/,
+      );
+      expect(html).not.toMatch(/<div class="sidebar-foot">[\s\S]*mcp-add-btn/);
       expect(html).toContain('<dialog id="mcp-dialog"');
       expect(html).toContain("public read-only pzz-link MCP endpoint");
       expect(html).toContain("http://localhost/mcp");

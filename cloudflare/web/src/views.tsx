@@ -81,15 +81,7 @@ function TagBranch({ tagId, model }: { tagId: number; model: SidebarModel }) {
   );
 }
 
-function SidebarContent({
-  model,
-  siteName,
-  showMcp,
-}: {
-  model: SidebarModel;
-  siteName: string;
-  showMcp: boolean;
-}) {
+function SidebarContent({ model, siteName }: { model: SidebarModel; siteName: string }) {
   return (
     <>
       <nav class="sidebar-nav">
@@ -144,17 +136,6 @@ function SidebarContent({
       </nav>
       <div class="sidebar-foot">
         <span>{siteName}</span>
-        {showMcp && (
-          <button
-            type="button"
-            class="mcp-add-btn"
-            data-mcp-open
-            aria-haspopup="dialog"
-            aria-controls="mcp-dialog"
-          >
-            Add MCP
-          </button>
-        )}
         <span>Read only</span>
       </div>
     </>
@@ -165,12 +146,10 @@ function Sidebar({
   model,
   siteName,
   html,
-  showMcp,
 }: {
   model: SidebarModel;
   siteName: string;
   html?: string | null;
-  showMcp: boolean;
 }) {
   if (html) {
     return (
@@ -184,18 +163,14 @@ function Sidebar({
   }
   return (
     <aside id="sidebar" class="sidebar" aria-label="Categories">
-      <SidebarContent model={model} siteName={siteName} showMcp={showMcp} />
+      <SidebarContent model={model} siteName={siteName} />
     </aside>
   );
 }
 
 /** Pre-rendered inner HTML of the default sidebar (no active tag), cacheable. */
-export function renderSidebarHtml(
-  model: SidebarModel,
-  siteName: string,
-  showMcp = true,
-): string {
-  return String(<SidebarContent model={model} siteName={siteName} showMcp={showMcp} />);
+export function renderSidebarHtml(model: SidebarModel, siteName: string): string {
+  return String(<SidebarContent model={model} siteName={siteName} />);
 }
 
 type ClientTag = [number, string, string, number, string, number, string];
@@ -354,18 +329,26 @@ export function Layout({
             </a>
             <span class="brand-sub">bookmarks</span>
           </div>
-          <button class="theme-btn" id="theme-btn" type="button" aria-label="Toggle color theme">
-            <span aria-hidden="true">◐</span>
-            <span class="theme-label">Theme</span>
-          </button>
+          <div class="topbar-actions">
+            {mcpUrl !== null && (
+              <button
+                type="button"
+                class="mcp-add-btn"
+                data-mcp-open
+                aria-haspopup="dialog"
+                aria-controls="mcp-dialog"
+              >
+                Add MCP
+              </button>
+            )}
+            <button class="theme-btn" id="theme-btn" type="button" aria-label="Toggle color theme">
+              <span aria-hidden="true">◐</span>
+              <span class="theme-label">Theme</span>
+            </button>
+          </div>
         </header>
         <div class="shell">
-          <Sidebar
-            model={model}
-            siteName={config.siteName}
-            html={sidebarHtml}
-            showMcp={mcpUrl !== null}
-          />
+          <Sidebar model={model} siteName={config.siteName} html={sidebarHtml} />
           <div class="scrim" id="scrim" aria-hidden="true"></div>
           <main id="main" class="main" tabindex={-1}>
             {children}

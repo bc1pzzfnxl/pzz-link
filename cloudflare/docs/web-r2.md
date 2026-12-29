@@ -1,6 +1,6 @@
 # pzz-link — viewer Workers, images R2, cache et SSRF
 
-**État au 2026-12-29 : production déployée sur `https://pzz-link.bc1pzzfnxl.com` (Worker unique `pzz-link`, D1/R2 production). Le code Workers est désormais versionné dans `cloudflare/`. Cette mise à jour ajoute la recherche live serveur (`/search?q=…&partial=1`, debounce côté `public/app.js`) quand `INSTANT_UI=off`, ainsi que le bouton sidebar `Add MCP` (dialogue de configuration du MCP public `/mcp`, jamais le jeton privé). Les sections historiques ci-dessous décrivent l'audit staging initial ; les affirmations « staging uniquement / aucun déploiement prod » ne sont plus l'état courant.**
+**État au 2026-12-29 : production déployée sur `https://pzz-link.bc1pzzfnxl.com` (Worker unique `pzz-link`, D1/R2 production). Le code Workers est désormais versionné dans `cloudflare/`. Cette mise à jour ajoute la recherche live serveur (`/search?q=…&partial=1`, debounce côté `public/app.js`) quand `INSTANT_UI=off`, ainsi que le bouton `Add MCP` dans la barre supérieure à côté de `Theme` (dialogue de configuration du MCP public `/mcp`, jamais le jeton privé). Les sections historiques ci-dessous décrivent l'audit staging initial ; les affirmations « staging uniquement / aucun déploiement prod » ne sont plus l'état courant.**
 
 **Décisions rappelées :** Workers + D1/R2, plan **Free uniquement**, dépôt existant, code sous `cloudflare/`, R2 privé pour les images, migrations séparées, aucun secret dans le chat ou le dépôt, `cf 1.4.0` en lecture seule.
 
