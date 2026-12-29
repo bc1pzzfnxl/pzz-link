@@ -290,6 +290,7 @@
     var controller = null;
     var seq = 0;
     var latestQuery = null;
+    var base = null;
 
     function clearAfterHead(head) {
       var sibling = head.nextElementSibling;
@@ -329,11 +330,111 @@
       );
     }
 
-    function renderEmpty() {
-      var parts = updateHead("", "Type a keyword to search titles, descriptions, notes and URLs.");
-      if (!parts) return;
-      clearAfterHead(parts.head);
-      parts.main.insertAdjacentHTML("beforeend", '<p class="empty">No search yet.</p>');
+    function captureBase() {
+      if (base || window.location.pathname === "/search") return;
+      var main = document.getElementById("main");
+      if (!main || !main.querySelector(".page-head")) return;
+      base = {
+        url: window.location.pathname + window.location.search,
+        title: document.title,
+        mainHtml: main.innerHTML,
+      };
+    }
+
+    function focusSearchInput() {
+      var input = document.getElementById("q");
+      if (!input) return;
+      input.value = "";
+      try {
+        input.focus({ preventScroll: true });
+      } catch (error) {
+        input.focus();
+      }
+    }
+
+    function refreshImageWatchers(main) {
+      main.querySelectorAll("img[data-watch-image]").forEach(function (image) {
+        image.removeAttribute("data-watch-image");
+      });
+      watchImages(main);
+    }
+
+    function restoreBase() {
+      if (!base) {
+        loadHomeBase();
+        return;
+      }
+      var main = document.getElementById("main");
+      if (!main) return;
+      main.removeAttribute("aria-busy");
+      main.innerHTML = base.mainHtml;
+      refreshImageWatchers(main);
+      document.title = base.title;
+      if (window.location.pathname + window.location.search !== base.url) {
+        window.history.replaceState({ pzz: true }, "", base.url);
+      }
+      focusSearchInput();
+    }
+
+    function applyHomeBase(payload) {
+      var main = document.getElementById("main");
+      var head = main ? main.querySelector(".page-head") : null;
+      if (!main || !head) {
+        window.location.href = "/";
+        return;
+      }
+      var title = head.querySelector(".page-title");
+      if (title) title.textContent = "All bookmarks";
+      var meta = head.querySelector(".page-meta");
+      if (meta) meta.textContent = String(payload.meta || "");
+      var description = head.querySelector(".page-desc");
+      if (description) description.remove();
+      clearAfterHead(head);
+      main.insertAdjacentHTML(
+        "beforeend",
+        String(payload.html || "") + loadMoreHtml(payload),
+      );
+      watchImages(main);
+      var brand = document.querySelector(".brand");
+      var name = brand ? String(brand.textContent || "").trim() : "";
+      document.title = "All bookmarks" + (name ? " · " + name : "");
+      if (window.location.pathname + window.location.search !== "/") {
+        window.history.replaceState({ pzz: true }, "", "/");
+      }
+      focusSearchInput();
+    }
+
+    function loadHomeBase() {
+      var main = document.getElementById("main");
+      if (!main) {
+        window.location.href = "/";
+        return;
+      }
+      var requestId = seq;
+      main.setAttribute("aria-busy", "true");
+      controller = typeof AbortController === "function" ? new AbortController() : null;
+      fetch("/?partial=1", {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+        signal: controller ? controller.signal : undefined,
+      })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (payload) {
+          if (requestId !== seq || latestQuery !== "") return;
+          controller = null;
+          main.removeAttribute("aria-busy");
+          applyHomeBase(payload || {});
+        })
+        .catch(function (error) {
+          if (error && error.name === "AbortError") return;
+          if (requestId !== seq || latestQuery !== "") return;
+          controller = null;
+          main.removeAttribute("aria-busy");
+          window.location.href = "/";
+        });
     }
 
     function applyResult(query, payload) {
@@ -401,13 +502,19 @@
       seq += 1;
       var main = document.getElementById("main");
       if (main) main.removeAttribute("aria-busy");
+      if (!query) {
+        if (base) restoreBase();
+        else {
+          if (window.location.pathname + window.location.search !== "/") {
+            window.history.replaceState({ pzz: true }, "", "/");
+          }
+          loadHomeBase();
+        }
+        return;
+      }
       var next = searchHref(query);
       if (window.location.pathname + window.location.search !== next) {
         window.history.replaceState({ pzz: true }, "", next);
-      }
-      if (!query) {
-        renderEmpty();
-        return;
       }
       var requestId = seq;
       timer = setTimeout(function () {
@@ -415,6 +522,8 @@
         fetchQuery(query, requestId);
       }, DEBOUNCE_MS);
     });
+
+    captureBase();
   }
 
   initMcpDialog();

@@ -4,7 +4,7 @@ All notable changes to pzz-link are documented here. Format follows [Keep a Chan
 
 ## [Unreleased]
 - **Cloudflare Workers deployment** — the `cloudflare/` workspace now lives in the repository: one Worker serves the read-only viewer, public `/mcp` (9 read-only tools) and private `/mcp-private` (18 tools, bearer token, write gate) over D1 and private R2, with Workers Assets from `public/`. Existing Bun/Docker/SQLite deployment remains supported.
-- **Server-backed live search on Workers** — when the inline snapshot is off (`INSTANT_UI=off`), `public/app.js` now debounces `/search?q=…&partial=1` requests, updates result rows, count metadata and the URL without a page reload, and cancels stale requests. Partial search responses include `meta` and `remaining`; SSR/no-JS search stays intact.
+- **Server-backed live search on Workers** — when the inline snapshot is off (`INSTANT_UI=off`), `public/app.js` now debounces `/search?q=…&partial=1` requests, updates result rows, count metadata and the URL without a page reload, and cancels stale requests. Clearing the query restores the view search started from (All bookmarks, Untagged or the active category), or All bookmarks when loaded directly on `/search`. Partial search responses include `meta` and `remaining`; SSR/no-JS search stays intact.
 - **Add MCP button** — the Workers top bar has a small `Add MCP` button next to `Theme` opening a dialog with the public read-only MCP client configuration (`/mcp`) and a copy action. It hides when `MCP_PUBLIC_ENABLED=false` and never exposes the private endpoint or token.
 
 ### Added
