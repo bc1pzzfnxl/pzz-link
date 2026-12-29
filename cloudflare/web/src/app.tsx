@@ -125,7 +125,7 @@ async function sidebarSnapshotFor(
 ): Promise<SidebarSnapshot> {
   const origin = new URL(c.req.url).origin;
   const cacheable = config.sidebarCacheTtlSeconds > 0 && c.req.method === "GET";
-  const key = cacheable && cache ? cacheRequest(origin, "/_pzz/cache/sidebar?v=1") : null;
+  const key = cacheable && cache ? cacheRequest(origin, `/_pzz/cache/sidebar?v=1&app=${encodeURIComponent(config.version)}`) : null;
   if (key && cache) {
     const hit = await cacheGet(cache, key);
     if (hit) {
@@ -165,7 +165,7 @@ async function sidebarHtmlFor(
   const origin = new URL(c.req.url).origin;
   const key = cacheRequest(
     origin,
-    `/_pzz/cache/sidebar-html?v=3&site=${encodeURIComponent(config.siteName)}`,
+    `/_pzz/cache/sidebar-html?v=3&site=${encodeURIComponent(config.siteName)}&app=${encodeURIComponent(config.version)}`,
   );
   const hit = await cacheGet(cache, key);
   if (hit) return await hit.text();
@@ -471,13 +471,21 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
     if (canCache) {
       const pageParam = page > 1 ? String(page) : undefined;
       if (spec.kind === "untagged") {
-        cacheKey = canonicalKey(url.origin, "/", { untagged: "1", page: pageParam });
+        cacheKey = canonicalKey(url.origin, "/", {
+          untagged: "1",
+          page: pageParam,
+          pzz_v: config.version,
+        });
       } else if (spec.kind === "tag") {
-        cacheKey = canonicalKey(url.origin, url.pathname, { page: pageParam });
+        cacheKey = canonicalKey(url.origin, url.pathname, { page: pageParam, pzz_v: config.version });
       } else if (spec.kind === "search") {
-        cacheKey = canonicalKey(url.origin, "/search", { q: q || undefined, page: pageParam });
+        cacheKey = canonicalKey(url.origin, "/search", {
+          q: q || undefined,
+          page: pageParam,
+          pzz_v: config.version,
+        });
       } else {
-        cacheKey = canonicalKey(url.origin, "/", { page: pageParam });
+        cacheKey = canonicalKey(url.origin, "/", { page: pageParam, pzz_v: config.version });
       }
       if (cacheKey) {
         const hit = await cacheGet(cache, cacheKey);
@@ -553,7 +561,7 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
     const fromInfo = sanitizeFrom(url.searchParams.get("from"), c.req.url);
     const canCache =
       c.req.method === "GET" && validId && fromInfo.isDefault && config.pageCacheTtlSeconds > 0;
-    const cacheKey = canCache ? canonicalKey(url.origin, `/bookmark/${id}`, {}) : null;
+    const cacheKey = canCache ? canonicalKey(url.origin, `/bookmark/${id}`, { pzz_v: config.version }) : null;
     if (cacheKey) {
       const hit = await cacheGet(cache, cacheKey);
       if (hit) return cachedHit(hit, c.req.raw);
@@ -674,7 +682,7 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
         ? `public, max-age=60, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}`
         : "no-store";
     const canCache = c.req.method === "GET" && config.pageCacheTtlSeconds > 0;
-    const cacheKey = canCache ? canonicalKey(url.origin, "/tags.css", {}) : null;
+    const cacheKey = canCache ? canonicalKey(url.origin, "/tags.css", { pzz_v: config.version }) : null;
     if (cacheKey) {
       const hit = await cacheGet(cache, cacheKey);
       if (hit) return cachedHit(hit, c.req.raw);

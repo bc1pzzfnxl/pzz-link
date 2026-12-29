@@ -457,6 +457,22 @@ describe("cache behaviour", () => {
     }
   });
 
+  test("cached pages are scoped to the app version so deploys invalidate HTML", async () => {
+    const h = createHarness({ cache: new MemoryCache() });
+    try {
+      await h.request("/");
+      const hit = await h.request("/");
+      expect(hit.headers.get("x-pzz-cache")).toBe("HIT");
+      (h.env as unknown as { VERSION?: string }).VERSION = "9.9.9";
+      h.db.resetStats();
+      const fresh = await h.request("/");
+      expect(fresh.headers.get("x-pzz-cache")).toBe("MISS");
+      expect(h.db.calls.length).toBeGreaterThan(0);
+    } finally {
+      h.cleanup();
+    }
+  });
+
   test("the sidebar snapshot is cached separately from the page", async () => {
     const h = createHarness({ cache: new MemoryCache() });
     try {
