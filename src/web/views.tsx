@@ -2,6 +2,12 @@
 import type { AppConfig } from "../config.ts";
 import type { Collection, CompactItem, FullItem, TagRow } from "../domain/types.ts";
 import { displayHost } from "../domain/url.ts";
+import {
+  absoluteUrl,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_PATH,
+  DEFAULT_OG_IMAGE_WIDTH,
+} from "./seo.ts";
 
 export const PAGE_SIZE = 50;
 
@@ -251,23 +257,59 @@ export function Layout({
   title,
   description,
   model,
+  canonicalPath = "/",
+  robots = "index, follow",
+  ogType = "website",
+  ogImagePath = DEFAULT_OG_IMAGE_PATH,
+  ogImageAlt,
+  ogImageWidth = DEFAULT_OG_IMAGE_WIDTH,
+  ogImageHeight = DEFAULT_OG_IMAGE_HEIGHT,
   children,
 }: {
   config: AppConfig;
   title: string;
   description: string;
   model: SidebarModel;
+  canonicalPath?: string | null;
+  robots?: string;
+  ogType?: "website" | "article";
+  ogImagePath?: string;
+  ogImageAlt?: string;
+  ogImageWidth?: number | null;
+  ogImageHeight?: number | null;
   children: unknown;
 }) {
+  const siteUrl = config.siteUrl.replace(/\/+$/, "");
+  const canonicalUrl = canonicalPath === null ? null : absoluteUrl(siteUrl, canonicalPath);
+  const imageUrl = absoluteUrl(siteUrl, ogImagePath);
+  const imageAlt = ogImageAlt ?? `${config.siteName} — IT watch`;
   return (
     <html lang="en">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="description" content={description} />
+        <meta name="robots" content={robots} />
+        {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+        <meta property="og:site_name" content={config.siteName} />
+        <meta property="og:type" content={ogType} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+        <meta property="og:image" content={imageUrl} />
+        <meta property="og:image:alt" content={imageAlt} />
+        {ogImageWidth ? <meta property="og:image:width" content={String(ogImageWidth)} /> : null}
+        {ogImageHeight ? <meta property="og:image:height" content={String(ogImageHeight)} /> : null}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={imageUrl} />
+        <meta name="twitter:image:alt" content={imageAlt} />
         <meta name="color-scheme" content="light dark" />
         <title>{title}</title>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
         <script src="/theme.js"></script>
         <link
           rel="preload"
@@ -584,6 +626,8 @@ export function NotFoundView({ config, model }: { config: AppConfig; model: Side
       title={`Not found · ${config.siteName}`}
       description="Page not found"
       model={model}
+      canonicalPath={null}
+      robots="noindex, follow"
     >
       <article class="detail">
         <h1 class="detail-title">Not found</h1>

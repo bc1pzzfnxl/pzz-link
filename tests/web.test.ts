@@ -38,6 +38,26 @@ describe("web viewer pages", () => {
       expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
       expect(html).toContain('<html lang="en">');
       expect(html).toContain("<title>All bookmarks · pzz-link</title>");
+      expect(html).toContain(
+        '<meta name="description" content="A public, read-only IT watch of apps, tools and resources, sorted and chosen by hand."/>',
+      );
+      expect(html).toContain('<meta name="robots" content="index, follow"/>');
+      expect(html).toContain('<link rel="canonical" href="http://localhost:8080/"/>');
+      expect(html).toContain('<meta property="og:site_name" content="pzz-link"/>');
+      expect(html).toContain('<meta property="og:type" content="website"/>');
+      expect(html).toContain('<meta property="og:title" content="All bookmarks · pzz-link"/>');
+      expect(html).toContain('<meta property="og:url" content="http://localhost:8080/"/>');
+      expect(html).toContain(
+        '<meta property="og:image" content="http://localhost:8080/og-default.png"/>',
+      );
+      expect(html).toContain('<meta property="og:image:width" content="1200"/>');
+      expect(html).toContain('<meta property="og:image:height" content="630"/>');
+      expect(html).toContain('<meta name="twitter:card" content="summary_large_image"/>');
+      expect(html).toContain('<link rel="sitemap" type="application/xml" href="/sitemap.xml"/>');
+      expect(html).toContain(
+        '<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt"/>',
+      );
+      expect(html).not.toContain('rel="alternate" type="application/rss+xml"');
       expect(html).toContain('id="sidebar"');
       expect(html).toContain('href="/tag/Dev"');
       expect(html).toContain('href="/tag/Dev/Tooling/DB"');
@@ -85,6 +105,8 @@ describe("web viewer pages", () => {
       expect(countClass(html, "item")).toBe(1);
       expect(html).toContain("Untagged item");
       expect(html).toContain("1 bookmark");
+      expect(html).toContain('<meta name="robots" content="noindex, follow"/>');
+      expect(html).toContain('<link rel="canonical" href="http://localhost:8080/?untagged=1"/>');
       expect(html).toMatch(
         /href="\/\?untagged=1"[^>]*aria-current="page"|href="\/\?untagged=1"[\s\S]*?is-active/,
       );
@@ -140,6 +162,8 @@ describe("web viewer pages", () => {
       expect(agents.status).toBe(200);
       const agentsHtml = await agents.text();
       expect(agentsHtml).toContain("<title>Search · pzz-link</title>");
+      expect(agentsHtml).toContain('<meta name="robots" content="noindex, follow"/>');
+      expect(agentsHtml).toContain('<link rel="canonical" href="http://localhost:8080/search"/>');
       expect(agentsHtml).toContain("AI Agents guide");
       expect(countClass(agentsHtml, "item")).toBe(1);
       expect(agentsHtml).toContain("1 result for “agents”");
@@ -170,6 +194,13 @@ describe("web viewer pages", () => {
       expect(response.status).toBe(200);
       const html = await response.text();
       expect(html).toContain("<title>TypeScript SQL · pzz-link</title>");
+      expect(html).toContain('<link rel="canonical" href="http://localhost:8080/bookmark/101"/>');
+      expect(html).toContain('<meta property="og:type" content="article"/>');
+      expect(html).toContain(
+        '<meta property="og:image" content="http://localhost:8080/img/101?v=2026-01-02%2010%3A00%3A00"/>',
+      );
+      expect(html).toContain('<meta property="og:image:alt" content="TypeScript SQL"/>');
+      expect(html).not.toContain('<meta property="og:image:width"');
       expect(html).toContain('<a class="back" href="/tag/Dev">');
       expect(html).toContain("← Back");
       expect(html).toContain("Open link ↗");
@@ -189,10 +220,17 @@ describe("web viewer pages", () => {
       expect(unsafeHtml).toContain('<a class="back" href="/">');
       expect(unsafeHtml).not.toContain("evil.example");
       expect(unsafeHtml).not.toContain('src="/img/102"');
+      expect(unsafeHtml).toContain(
+        '<meta property="og:image" content="http://localhost:8080/og-default.png"/>',
+      );
+      expect(unsafeHtml).toContain('<meta property="og:image:width" content="1200"/>');
 
       const missing = await app.request("/bookmark/9999");
       expect(missing.status).toBe(404);
-      expect(await missing.text()).toContain("Not found");
+      const missingHtml = await missing.text();
+      expect(missingHtml).toContain("Not found");
+      expect(missingHtml).toContain('<meta name="robots" content="noindex, follow"/>');
+      expect(missingHtml).not.toContain('rel="canonical"');
     });
   });
 
@@ -278,6 +316,48 @@ describe("web viewer pages", () => {
   });
 });
 
+describe("web viewer discovery endpoints", () => {
+  test("serves robots.txt, sitemap.xml and llms.txt", async () => {
+    await withWeb(async ({ app }) => {
+      const robots = await app.request("/robots.txt");
+      expect(robots.status).toBe(200);
+      expect(robots.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+      expect(robots.headers.get("cache-control")).toBe("public, max-age=300");
+      expect(await robots.text()).toBe(
+        "User-agent: *\nAllow: /\n\nSitemap: http://localhost:8080/sitemap.xml\n",
+      );
+
+      const sitemap = await app.request("/sitemap.xml");
+      expect(sitemap.status).toBe(200);
+      expect(sitemap.headers.get("content-type")).toBe("application/xml; charset=utf-8");
+      const xml = await sitemap.text();
+      expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+      expect(xml).toContain("<loc>http://localhost:8080/</loc>");
+      expect(xml).toContain("<loc>http://localhost:8080/tag/Dev/Tooling/DB</loc>");
+      expect(xml).toContain("<loc>http://localhost:8080/tag/Dev/Tooling/Local%20Dev</loc>");
+      expect(xml).toContain("<loc>http://localhost:8080/bookmark/101</loc>");
+      expect(xml).toContain("<loc>http://localhost:8080/bookmark/105</loc>");
+      expect(xml).toContain("<lastmod>2026-01-07</lastmod>");
+      expect(xml).not.toContain("/search");
+
+      const llms = await app.request("/llms.txt");
+      expect(llms.status).toBe(200);
+      expect(llms.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+      const text = await llms.text();
+      expect(text).toContain("# pzz-link");
+      expect(text).toContain(
+        "> A public, read-only IT watch of apps, tools and resources, sorted and chosen by hand.",
+      );
+      expect(text).toContain("http://localhost:8080/mcp");
+      expect(text).toContain("[Sitemap](http://localhost:8080/sitemap.xml)");
+      expect(text).toContain("[Dev](http://localhost:8080/tag/Dev): Development topics");
+      expect(text).toContain("search_bookmarks");
+      expect(text).not.toContain("mcp-private");
+      expect(text).not.toContain("RSS");
+    });
+  });
+});
+
 describe("web viewer read-only guarantees", () => {
   test("every mutation method is rejected with 405 on every route", async () => {
     await withWeb(async ({ app }) => {
@@ -288,6 +368,9 @@ describe("web viewer read-only guarantees", () => {
         "/bookmark/101",
         "/img/101",
         "/tags.css",
+        "/robots.txt",
+        "/sitemap.xml",
+        "/llms.txt",
         "/unknown",
       ];
       for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
@@ -357,6 +440,10 @@ describe("web viewer read-only guarantees", () => {
       for (const path of ["/theme.js", "/app.js", "/favicon.svg", "/fonts/Geist-LICENSE.txt"]) {
         expect((await app.request(path)).status).toBe(200);
       }
+      const og = await app.request("/og-default.png");
+      expect(og.status).toBe(200);
+      expect(og.headers.get("content-type")).toBe("image/png");
+      expect((await og.arrayBuffer()).byteLength).toBeGreaterThan(10_000);
       expect((await app.request("/fonts/DepartureMono-Regular.woff2")).status).toBe(404);
       expect((await app.request("/fonts/Geist-LICENSE.txt")).headers.get("content-type")).toContain(
         "text/plain",

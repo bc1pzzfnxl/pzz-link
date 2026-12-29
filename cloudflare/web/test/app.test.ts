@@ -27,6 +27,21 @@ describe("viewer pages", () => {
       expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
       expect(html).toContain('<html lang="en">');
       expect(html).toContain("<title>All bookmarks · pzz-link</title>");
+      expect(html).toContain(
+        '<meta name="description" content="A public, read-only IT watch of apps, tools and resources, sorted and chosen by hand."/>',
+      );
+      expect(html).toContain('<meta name="robots" content="index, follow"/>');
+      expect(html).toContain('<link rel="canonical" href="http://localhost/"/>');
+      expect(html).toContain('<meta property="og:type" content="website"/>');
+      expect(html).toContain(
+        '<meta property="og:image" content="http://localhost/og-default.png"/>',
+      );
+      expect(html).toContain('<meta property="og:image:width" content="1200"/>');
+      expect(html).toContain('<meta name="twitter:card" content="summary_large_image"/>');
+      expect(html).toContain('<link rel="sitemap" type="application/xml" href="/sitemap.xml"/>');
+      expect(html).toContain(
+        '<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt"/>',
+      );
       expect(html).toContain('id="sidebar"');
       expect(html).toContain('href="/tag/Dev"');
       expect(html).toContain('href="/tag/Dev/Tooling/DB"');
@@ -126,6 +141,8 @@ describe("viewer pages", () => {
       expect(countClass(untaggedHtml, "item")).toBe(1);
       expect(untaggedHtml).toContain("Untagged item");
       expect(untaggedHtml).toContain("1 bookmark");
+      expect(untaggedHtml).toContain('<meta name="robots" content="noindex, follow"/>');
+      expect(untaggedHtml).toContain('<link rel="canonical" href="http://localhost/?untagged=1"/>');
 
       for (let index = 0; index < 55; index += 1) {
         insertItem(h.sqlite, {
@@ -228,6 +245,8 @@ describe("viewer pages", () => {
       expect(agents.status).toBe(200);
       const agentsHtml = await agents.text();
       expect(agentsHtml).toContain("<title>Search · pzz-link</title>");
+      expect(agentsHtml).toContain('<meta name="robots" content="noindex, follow"/>');
+      expect(agentsHtml).toContain('<link rel="canonical" href="http://localhost/search"/>');
       expect(agentsHtml).toContain("AI Agents guide");
       expect(countClass(agentsHtml, "item")).toBe(1);
       expect(agentsHtml).toContain("1 result for “agents”");
@@ -297,6 +316,13 @@ describe("viewer pages", () => {
       expect(response.status).toBe(200);
       const html = await response.text();
       expect(html).toContain("<title>TypeScript SQL · pzz-link</title>");
+      expect(html).toContain('<link rel="canonical" href="http://localhost/bookmark/101"/>');
+      expect(html).toContain('<meta property="og:type" content="article"/>');
+      expect(html).toContain(
+        '<meta property="og:image" content="http://localhost/img/101?v=2026-01-02%2010%3A00%3A00"/>',
+      );
+      expect(html).toContain('<meta property="og:image:alt" content="TypeScript SQL"/>');
+      expect(html).not.toContain('<meta property="og:image:width"');
       expect(html).toContain('<a class="back" href="/tag/Dev">');
       expect(html).toContain("← Back");
       expect(html).toContain("Open link ↗");
@@ -316,10 +342,17 @@ describe("viewer pages", () => {
       expect(unsafeHtml).toContain('<a class="back" href="/">');
       expect(unsafeHtml).not.toContain("evil.example");
       expect(unsafeHtml).not.toContain('src="/img/102"');
+      expect(unsafeHtml).toContain(
+        '<meta property="og:image" content="http://localhost/og-default.png"/>',
+      );
+      expect(unsafeHtml).toContain('<meta property="og:image:width" content="1200"/>');
 
       const missing = await h.request("/bookmark/9999");
       expect(missing.status).toBe(404);
-      expect(await missing.text()).toContain("Not found");
+      const missingHtml = await missing.text();
+      expect(missingHtml).toContain("Not found");
+      expect(missingHtml).toContain('<meta name="robots" content="noindex, follow"/>');
+      expect(missingHtml).not.toContain('rel="canonical"');
     } finally {
       h.cleanup();
     }
@@ -362,6 +395,9 @@ describe("viewer pages", () => {
         "/bookmark/101",
         "/img/101",
         "/tags.css",
+        "/robots.txt",
+        "/sitemap.xml",
+        "/llms.txt",
         "/unknown",
         "/healthz",
       ];
@@ -427,6 +463,50 @@ describe("viewer pages", () => {
         expect(await head.text()).toBe("");
         expect(head.headers.get("content-type")).toBe(get.headers.get("content-type"));
       }
+    } finally {
+      h.cleanup();
+    }
+  });
+});
+
+describe("discovery endpoints", () => {
+  test("serves robots.txt, sitemap.xml and llms.txt with cache headers", async () => {
+    const h = createHarness({ cache: null });
+    try {
+      const robots = await h.request("/robots.txt");
+      expect(robots.status).toBe(200);
+      expect(robots.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+      expect(robots.headers.get("cache-control")).toContain("s-maxage=300");
+      expect(await robots.text()).toBe(
+        "User-agent: *\nAllow: /\n\nSitemap: http://localhost/sitemap.xml\n",
+      );
+
+      const sitemap = await h.request("/sitemap.xml");
+      expect(sitemap.status).toBe(200);
+      expect(sitemap.headers.get("content-type")).toBe("application/xml; charset=utf-8");
+      expect(sitemap.headers.get("etag")).toBeTruthy();
+      const xml = await sitemap.text();
+      expect(xml).toContain("<loc>http://localhost/</loc>");
+      expect(xml).toContain("<loc>http://localhost/tag/Dev/Tooling/DB</loc>");
+      expect(xml).toContain("<loc>http://localhost/bookmark/101</loc>");
+      expect(xml).toContain("<lastmod>2026-01-07</lastmod>");
+      expect(xml).not.toContain("/search");
+
+      const llms = await h.request("/llms.txt");
+      expect(llms.status).toBe(200);
+      expect(llms.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+      const text = await llms.text();
+      expect(text).toContain("# pzz-link");
+      expect(text).toContain("http://localhost/mcp");
+      expect(text).toContain("[Sitemap](http://localhost/sitemap.xml)");
+      expect(text).toContain("[Dev](http://localhost/tag/Dev): Development topics");
+      expect(text).not.toContain("mcp-private");
+
+      const revalidated = await h.request("/sitemap.xml", {
+        headers: { "if-none-match": sitemap.headers.get("etag") as string },
+      });
+      expect(revalidated.status).toBe(304);
+      expect(await revalidated.text()).toBe("");
     } finally {
       h.cleanup();
     }

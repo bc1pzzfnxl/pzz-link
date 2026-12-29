@@ -82,7 +82,7 @@ export default defineConfig(({ isPreview }) => ({
       // --- Variables viewer (alignées sur cloudflare/legacy/web.wrangler.toml) --
       SITE_NAME: bindings.text("pzz-link"),
       SITE_URL: isPreview ? false : bindings.text(`https://${CUSTOM_DOMAIN}`),
-      VERSION: bindings.text("1.4.1"),
+      VERSION: bindings.text("1.4.2"),
       INSTANT_UI: bindings.text("off"),
       INSTANT_UI_MAX_ITEMS: bindings.text("300"),
       IMAGE_FETCH: bindings.text("on"),
@@ -98,7 +98,7 @@ export default defineConfig(({ isPreview }) => ({
       MCP_WRITE_ENABLED: bindings.text("true"),
       MCP_PUBLIC_ENABLED: bindings.text("true"),
       MCP_RESPONSE_MODE: bindings.text("json"),
-      MCP_VERSION: bindings.text("1.4.1"),
+      MCP_VERSION: bindings.text("1.4.2"),
 
       // --- Secret runtime (valeur hors dépôt) ----------------------------
       // Requis par /mcp-private ; sans valeur, l'endpoint privé répond 503

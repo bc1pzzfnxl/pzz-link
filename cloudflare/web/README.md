@@ -26,3 +26,8 @@ La conception, l'audit, les limites Free et les dépendances D1/MCP sont dans
 
 - `INSTANT_UI=off` keeps the full inline snapshot out of pages, but `public/app.js` now provides a debounced server-backed live search fallback against `/search?q=…&partial=1`; partial responses include `meta` and `remaining`. Clearing the query restores the pre-search view (home, Untagged or tag page); a direct `/search` load falls back to All bookmarks.
 - The top bar includes an `Add MCP` button next to `Theme` when `MCP_PUBLIC_ENABLED` is not explicitly disabled. Its dialog opens on a `Setup to agent` tab with a copyable setup prompt, plus a `Config` tab with copyable public MCP client JSON derived from `SITE_URL` (or the request origin); the private endpoint and token are never exposed.
+
+## SEO and discovery (2026-12-29)
+
+- Every page emits canonical/Open Graph/Twitter metadata (`og-default.png` fallback, `/img/:id` on bookmarks with an image); search/untagged/404 are `noindex, follow`.
+- `/robots.txt` (`Allow: /` + sitemap), `/sitemap.xml` and `/llms.txt` are Worker routes cached with ETag/304 and scoped by `VERSION` (`1.4.2`). No RSS feed; the public MCP is the agent feed.

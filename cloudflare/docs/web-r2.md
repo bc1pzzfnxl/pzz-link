@@ -2,6 +2,8 @@
 
 **État au 2026-12-29 : production déployée sur `https://pzz-link.bc1pzzfnxl.com` (Worker unique `pzz-link`, D1/R2 production). Le code Workers est désormais versionné dans `cloudflare/`. Cette mise à jour ajoute la recherche live serveur (`/search?q=…&partial=1`, debounce côté `public/app.js`, restauration de la vue d'origine quand le champ est vidé) quand `INSTANT_UI=off`, ainsi que le bouton `Add MCP` dans la barre supérieure à côté de `Theme` (dialogue MCP public `/mcp` ouvert sur l'onglet `Setup to agent` avec prompt copiable, plus un onglet `Config` pour le JSON client, jamais le jeton privé). Les sections historiques ci-dessous décrivent l'audit staging initial ; les affirmations « staging uniquement / aucun déploiement prod » ne sont plus l'état courant.**
 
+**SEO/discovery (2026-12-29) : métadonnées canonical/Open Graph/Twitter sur les deux viewers, image `public/og-default.png`, routes `/robots.txt`, `/sitemap.xml` et `/llms.txt` (pas de RSS, MCP public comme flux agents), CSP stricte inchangée ; `VERSION=1.4.2` pour invalider les caches.**
+
 **Décisions rappelées :** Workers + D1/R2, plan **Free uniquement**, dépôt existant, code sous `cloudflare/`, R2 privé pour les images, migrations séparées, aucun secret dans le chat ou le dépôt, `cf 1.4.0` en lecture seule.
 
 ---

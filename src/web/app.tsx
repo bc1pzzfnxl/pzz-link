@@ -7,11 +7,19 @@ import { compactItem, findItemById, fullItem, loadCollection } from "../domain/c
 import { contentTypeForExtension, getOrFetchImage } from "../domain/images.ts";
 import { DEFAULT_USER_AGENT, filterItems, sortItems } from "../domain/items.ts";
 import type { Collection } from "../domain/types.ts";
+import {
+  DEFAULT_OG_IMAGE_PATH,
+  renderLlmsTxt,
+  renderRobotsTxt,
+  renderSitemapXml,
+  SITE_DESCRIPTION,
+} from "./seo.ts";
 import { renderTagPaletteCss } from "./tag-palette.ts";
 import {
   BookmarkList,
   buildSidebarModel,
   DetailView,
+  imageSrc,
   Layout,
   ListHeader,
   type ListItem,
@@ -19,6 +27,7 @@ import {
   NotFoundView,
   PAGE_SIZE,
   pageHref,
+  tagHref,
 } from "./views.tsx";
 
 export type WebContext = { db: Database; config: AppConfig };
@@ -54,6 +63,11 @@ const STATIC_ASSETS: Record<string, StaticAsset> = {
     contentType: "image/svg+xml",
     cacheControl: "public, max-age=86400",
   },
+  "/og-default.png": {
+    file: "og-default.png",
+    contentType: "image/png",
+    cacheControl: "public, max-age=86400",
+  },
   "/fonts/Geist-Variable.woff2": {
     file: "fonts/Geist-Variable.woff2",
     contentType: "font/woff2",
@@ -83,6 +97,16 @@ const STATIC_ASSETS: Record<string, StaticAsset> = {
 
 function htmlDocument(node: unknown): string {
   return `<!DOCTYPE html>${String(node)}`;
+}
+
+function textDocumentResponse(body: string, contentType: string): Response {
+  return new Response(body, {
+    headers: {
+      "Content-Type": contentType,
+      "Cache-Control": "public, max-age=300",
+      ...SECURITY_HEADERS,
+    },
+  });
 }
 
 function htmlResponse(node: unknown, status = 200): Response {
@@ -190,6 +214,43 @@ export function createWebApp(ctx: WebContext): Hono {
     });
   });
 
+  app.get("/robots.txt", () =>
+    textDocumentResponse(renderRobotsTxt(config.siteUrl), "text/plain; charset=utf-8"),
+  );
+
+  app.get("/sitemap.xml", () => {
+    const collection = loadCollection(db);
+    const tagEntries = [...new Set(collection.paths.values())]
+      .sort((a, b) => a.localeCompare(b))
+      .map((path) => ({ path: tagHref(path) }));
+    const itemEntries = collection.items.map((item) => ({
+      path: `/bookmark/${item.id}`,
+      lastmod: item.updated_at || item.created_at,
+    }));
+    return textDocumentResponse(
+      renderSitemapXml(config.siteUrl, [{ path: "/" }, ...tagEntries, ...itemEntries]),
+      "application/xml; charset=utf-8",
+    );
+  });
+
+  app.get("/llms.txt", () => {
+    const collection = loadCollection(db);
+    const model = buildSidebarModel(collection, null);
+    const mainTags = [...model.pinnedRoots, ...model.otherRoots].map((tagId) => ({
+      path: collection.paths.get(tagId) ?? "",
+      description: collection.tags.get(tagId)?.description ?? "",
+    }));
+    return textDocumentResponse(
+      renderLlmsTxt({
+        siteName: config.siteName,
+        baseUrl: config.siteUrl,
+        mcpUrl: `${config.siteUrl.replace(/\/+$/, "")}/mcp`,
+        mainTags,
+      }),
+      "text/plain; charset=utf-8",
+    );
+  });
+
   app.get("/healthz", (c) => c.json({ ok: true, service: "pzz-link" }));
 
   app.get("/", (c) => {
@@ -215,8 +276,10 @@ export function createWebApp(ctx: WebContext): Hono {
       <Layout
         config={config}
         title={`${heading} · ${config.siteName}`}
-        description="Read-only bookmark viewer"
+        description={untagged ? "Untagged bookmarks" : SITE_DESCRIPTION}
         model={model}
+        canonicalPath={untagged ? "/?untagged=1" : "/"}
+        robots={untagged ? "noindex, follow" : "index, follow"}
       >
         <ListHeader heading={heading} meta={meta} />
         <BookmarkList items={pageItems} collection={collection} from={from} />
@@ -271,6 +334,8 @@ export function createWebApp(ctx: WebContext): Hono {
         title={`${heading} · ${config.siteName}`}
         description={tag?.description || `Bookmarks in ${heading}`}
         model={model}
+        canonicalPath={basePath}
+        ogImageAlt={`${heading} — ${config.siteName}`}
       >
         <ListHeader heading={heading} meta={meta} description={tag?.description || undefined} />
         <BookmarkList items={pageItems} collection={collection} from={from} />
@@ -301,6 +366,8 @@ export function createWebApp(ctx: WebContext): Hono {
         title={`Search · ${config.siteName}`}
         description="Search bookmarks"
         model={model}
+        canonicalPath="/search"
+        robots="noindex, follow"
       >
         <ListHeader heading="Search" meta={meta} query={query} />
         {query ? (
@@ -353,6 +420,12 @@ export function createWebApp(ctx: WebContext): Hono {
         title={`${item.title || item.url} · ${config.siteName}`}
         description={item.description.slice(0, 160) || `Bookmark ${item.url}`}
         model={model}
+        canonicalPath={`/bookmark/${item.id}`}
+        ogType="article"
+        ogImagePath={item.image ? imageSrc(item) : DEFAULT_OG_IMAGE_PATH}
+        ogImageAlt={item.title || item.url || "Bookmark preview"}
+        ogImageWidth={item.image ? null : undefined}
+        ogImageHeight={item.image ? null : undefined}
       >
         <DetailView item={full} collection={collection} from={from} />
       </Layout>,

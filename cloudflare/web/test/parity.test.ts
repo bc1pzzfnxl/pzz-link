@@ -63,7 +63,7 @@ describe("parity with the Bun viewer", () => {
   });
 
   test("home HTML matches the Bun viewer once the inline snapshot is removed", async () => {
-    const h = createHarness({ cache: null });
+    const h = createHarness({ cache: null, vars: { SITE_URL: "http://localhost:8080" } });
     try {
       const config = makeConfig("/tmp", { dbPath: "/tmp/pzz-link.parity.db" });
       const bunApp = createBunWebApp({ db: h.sqlite, config });

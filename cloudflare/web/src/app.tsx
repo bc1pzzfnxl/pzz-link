@@ -16,6 +16,7 @@ import {
   loadItem,
   loadItemImage,
   loadPage,
+  loadSitemapRows,
   loadSidebarSnapshot,
   type PageQuery,
   type PageResult,
@@ -39,12 +40,21 @@ import {
   type TagTree,
 } from "./sidebar.ts";
 import { createDohResolver, type HostResolver } from "./ssrf.ts";
+import {
+  DEFAULT_OG_IMAGE_PATH,
+  renderLlmsTxt,
+  renderRobotsTxt,
+  renderSitemapXml,
+  SITE_DESCRIPTION,
+  trimBaseUrl,
+} from "./seo.ts";
 import { renderTagPaletteCss } from "./tag-palette.ts";
 import type { ExecutionContextLike } from "./types.ts";
 import {
   BookmarkList,
   clientBootstrap,
   DetailView,
+  imageSrc,
   Layout,
   ListHeader,
   LoadMore,
@@ -282,15 +292,17 @@ type ListRenderInput = {
   cacheable: boolean;
   config: WebConfig;
   mcpUrl: string | null;
+  siteUrl: string;
   sidebarHtml?: string | null;
 };
 
+function publicSiteUrl(c: Context<AppEnv>, config: WebConfig): string {
+  return config.siteUrl ? trimBaseUrl(config.siteUrl) : new URL(c.req.url).origin;
+}
+
 function publicMcpUrl(c: Context<AppEnv>, config: WebConfig): string | null {
   if (!config.publicMcpEnabled) return null;
-  const base = config.siteUrl
-    ? config.siteUrl.replace(/\/+$/, "")
-    : new URL(c.req.url).origin;
-  return `${base}/mcp`;
+  return `${publicSiteUrl(c, config)}/mcp`;
 }
 
 async function buildListResponse(c: Context<AppEnv>, input: ListRenderInput): Promise<Response> {
@@ -351,9 +363,19 @@ async function buildListResponse(c: Context<AppEnv>, input: ListRenderInput): Pr
   const title = isSearch ? `Search · ${config.siteName}` : `${heading} · ${config.siteName}`;
   const description = isSearch
     ? "Search bookmarks"
-    : spec.kind === "tag"
-      ? spec.tagDescription || `Bookmarks in ${heading}`
-      : "Read-only bookmark viewer";
+    : spec.kind === "untagged"
+      ? "Untagged bookmarks"
+      : spec.kind === "tag"
+        ? spec.tagDescription || `Bookmarks in ${heading}`
+        : SITE_DESCRIPTION;
+  const canonicalPath = isSearch
+    ? "/search"
+    : spec.kind === "untagged"
+      ? "/?untagged=1"
+      : spec.kind === "tag"
+        ? basePath
+        : "/";
+  const robots = isSearch || spec.kind === "untagged" ? "noindex, follow" : "index, follow";
 
   if (partial && (spec.kind !== "search" || q !== "")) {
     const html = String(
@@ -381,6 +403,10 @@ async function buildListResponse(c: Context<AppEnv>, input: ListRenderInput): Pr
       snapshot={snapshotJson}
       sidebarHtml={input.sidebarHtml ?? null}
       mcpUrl={input.mcpUrl}
+      siteUrl={input.siteUrl}
+      canonicalPath={canonicalPath}
+      robots={robots}
+      ogImageAlt={spec.kind === "tag" ? `${heading} — ${config.siteName}` : undefined}
     >
       <ListHeader
         heading={heading}
@@ -494,6 +520,7 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
     }
 
     const snapshot = await sidebarSnapshotFor(c, config, cache, ctx);
+    const siteUrl = publicSiteUrl(c, config);
     const mcpUrl = publicMcpUrl(c, config);
     const defaultSidebarHtml =
       spec.kind === "all" || spec.kind === "search"
@@ -506,10 +533,13 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
       const tagId = resolveTag(tree, rawPath);
       if (tagId === null) {
         const model = buildSidebarModel(snapshot, null, false);
-        return htmlResponse(String(<NotFoundView config={config} model={model} mcpUrl={mcpUrl} />), {
-          status: 404,
-          cacheControl: "no-store",
-        });
+        return htmlResponse(
+          String(<NotFoundView config={config} model={model} mcpUrl={mcpUrl} siteUrl={siteUrl} />),
+          {
+            status: 404,
+            cacheControl: "no-store",
+          },
+        );
       }
       const tag = snapshot.tags.find((row) => row.id === tagId);
       const model = buildSidebarModel(snapshot, tagId, false);
@@ -522,6 +552,7 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
         cacheable: canCache,
         config,
         mcpUrl,
+        siteUrl,
         sidebarHtml: null,
       });
       if (cacheKey && response.status === 200) cacheSet(cache, cacheKey, response, ctx);
@@ -538,6 +569,7 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
       cacheable: canCache,
       config,
       mcpUrl,
+      siteUrl,
       sidebarHtml: defaultSidebarHtml,
     });
     if (cacheKey && response.status === 200) cacheSet(cache, cacheKey, response, ctx);
@@ -568,22 +600,29 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
     }
 
     const snapshot = await sidebarSnapshotFor(c, config, cache, ctx);
+    const siteUrl = publicSiteUrl(c, config);
     const mcpUrl = publicMcpUrl(c, config);
     if (!validId) {
       const model = buildSidebarModel(snapshot, null, false);
-      return htmlResponse(String(<NotFoundView config={config} model={model} mcpUrl={mcpUrl} />), {
-        status: 404,
-        cacheControl: "no-store",
-      });
+      return htmlResponse(
+        String(<NotFoundView config={config} model={model} mcpUrl={mcpUrl} siteUrl={siteUrl} />),
+        {
+          status: 404,
+          cacheControl: "no-store",
+        },
+      );
     }
     const tree = buildTagTree(snapshot.tags);
     const item: FullItemRow | null = await loadItem(c.env.DB, id, tree.paths);
     if (!item) {
       const model = buildSidebarModel(snapshot, null, false);
-      return htmlResponse(String(<NotFoundView config={config} model={model} mcpUrl={mcpUrl} />), {
-        status: 404,
-        cacheControl: "no-store",
-      });
+      return htmlResponse(
+        String(<NotFoundView config={config} model={model} mcpUrl={mcpUrl} siteUrl={siteUrl} />),
+        {
+          status: 404,
+          cacheControl: "no-store",
+        },
+      );
     }
     const model = buildSidebarModel(snapshot, item.tag_ids[0] ?? null, false);
     const snapshotJson = await inlineSnapshotFor(c, config, model, snapshot);
@@ -601,6 +640,13 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
           snapshot={snapshotJson}
           sidebarHtml={sidebarHtml}
           mcpUrl={mcpUrl}
+          siteUrl={siteUrl}
+          canonicalPath={`/bookmark/${item.id}`}
+          ogType="article"
+          ogImagePath={item.has_image ? imageSrc(item) : DEFAULT_OG_IMAGE_PATH}
+          ogImageAlt={item.title || item.url || "Bookmark preview"}
+          ogImageWidth={item.has_image ? null : undefined}
+          ogImageHeight={item.has_image ? null : undefined}
         >
           <DetailView item={item} model={model} from={fromInfo.from} />
         </Layout>,
@@ -708,6 +754,109 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
     return canCache ? cacheStatus(response, "MISS") : response;
   });
 
+  async function sendDiscovery(
+    c: Context<AppEnv>,
+    config: WebConfig,
+    cache: CacheLike | null,
+    ctx: ExecutionContextLike | undefined,
+    path: string,
+    contentType: string,
+    build: () => string | Promise<string>,
+  ): Promise<Response> {
+    const origin = new URL(c.req.url).origin;
+    const ttl = Math.max(60, config.pageCacheTtlSeconds);
+    const cacheControl =
+      config.pageCacheTtlSeconds > 0
+        ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}`
+        : "no-store";
+    const canCache = c.req.method === "GET" && config.pageCacheTtlSeconds > 0;
+    const cacheKey = canCache ? canonicalKey(origin, path, { pzz_v: config.version }) : null;
+    if (cacheKey) {
+      const hit = await cacheGet(cache, cacheKey);
+      if (hit) return cachedHit(hit, c.req.raw);
+    }
+    const body = await build();
+    const etag = `"${fnv1a(body)}"`;
+    if (ifNoneMatchMatches(c.req.header("if-none-match") ?? null, etag)) {
+      return new Response(null, {
+        status: 304,
+        headers: baseHeaders({ ETag: etag, "Cache-Control": cacheControl }),
+      });
+    }
+    const response = new Response(body, {
+      status: 200,
+      headers: baseHeaders({
+        "Content-Type": contentType,
+        ETag: etag,
+        "Cache-Control": cacheControl,
+      }),
+    });
+    if (cacheKey) cacheSet(cache, cacheKey, response, ctx);
+    return canCache ? cacheStatus(response, "MISS") : response;
+  }
+
+  get("/robots.txt", async (c) => {
+    const { config, cache, ctx } = resolveDeps(c, overrides);
+    return sendDiscovery(c, config, cache, ctx, "/robots.txt", "text/plain; charset=utf-8", () =>
+      renderRobotsTxt(publicSiteUrl(c, config)),
+    );
+  });
+
+  get("/sitemap.xml", async (c) => {
+    const { config, cache, ctx } = resolveDeps(c, overrides);
+    return sendDiscovery(
+      c,
+      config,
+      cache,
+      ctx,
+      "/sitemap.xml",
+      "application/xml; charset=utf-8",
+      async () => {
+        const [snapshot, rows] = await Promise.all([
+          sidebarSnapshotFor(c, config, cache, ctx),
+          loadSitemapRows(c.env.DB),
+        ]);
+        const tree = buildTagTree(snapshot.tags);
+        const tags = [...tree.paths.values()]
+          .sort((a, b) => a.localeCompare(b))
+          .map((path) => ({
+            path: `/tag/${path
+              .split("/")
+              .map((segment) => encodeURIComponent(segment))
+              .join("/")}`,
+          }));
+        const items = rows.map((row) => ({
+          path: `/bookmark/${row.id}`,
+          lastmod: row.updated_at || row.created_at,
+        }));
+        return renderSitemapXml(publicSiteUrl(c, config), [
+          { path: "/" },
+          ...tags,
+          ...items,
+        ]);
+      },
+    );
+  });
+
+  get("/llms.txt", async (c) => {
+    const { config, cache, ctx } = resolveDeps(c, overrides);
+    return sendDiscovery(c, config, cache, ctx, "/llms.txt", "text/plain; charset=utf-8", async () => {
+      const snapshot = await sidebarSnapshotFor(c, config, cache, ctx);
+      const model = buildSidebarModel(snapshot, null, false);
+      const mainTags = [...model.pinnedRoots, ...model.otherRoots].map((tagId) => ({
+        path: model.paths.get(tagId) ?? "",
+        description: model.tags.get(tagId)?.description ?? "",
+      }));
+      const siteUrl = publicSiteUrl(c, config);
+      return renderLlmsTxt({
+        siteName: config.siteName,
+        baseUrl: siteUrl,
+        mcpUrl: publicMcpUrl(c, config) ?? `${siteUrl}/mcp`,
+        mainTags,
+      });
+    });
+  });
+
   get("/healthz", () =>
     jsonResponse({ ok: true, service: "pzz-link" }, { cacheControl: "no-store" }),
   );
@@ -720,10 +869,14 @@ export function createWebApp(overrides: WebAppOverrides = {}): Hono<AppEnv> {
     const snapshot = await sidebarSnapshotFor(c, config, cache, ctx);
     const model = buildSidebarModel(snapshot, null, false);
     const mcpUrl = publicMcpUrl(c, config);
-    return htmlResponse(String(<NotFoundView config={config} model={model} mcpUrl={mcpUrl} />), {
-      status: 404,
-      cacheControl: "no-store",
-    });
+    const siteUrl = publicSiteUrl(c, config);
+    return htmlResponse(
+      String(<NotFoundView config={config} model={model} mcpUrl={mcpUrl} siteUrl={siteUrl} />),
+      {
+        status: 404,
+        cacheControl: "no-store",
+      },
+    );
   });
 
   return app;

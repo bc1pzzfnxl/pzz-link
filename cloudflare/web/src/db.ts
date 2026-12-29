@@ -330,6 +330,22 @@ export async function loadItemImage(
   };
 }
 
+export type SitemapRow = {
+  id: number;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+/** Minimal row set for /sitemap.xml: ids and last-modified dates only. */
+export async function loadSitemapRows(db: D1DatabaseLike): Promise<SitemapRow[]> {
+  const result = await db.prepare("SELECT id, created_at, updated_at FROM items ORDER BY id").all();
+  return (result.results ?? []).map((row) => ({
+    id: asNumber(row.id),
+    created_at: asNullableString(row.created_at),
+    updated_at: asNullableString(row.updated_at),
+  }));
+}
+
 export async function loadTotalItems(db: D1DatabaseLike): Promise<number> {
   const row = await db.prepare("SELECT COUNT(*) AS total FROM items").first<RawRow>();
   return asNumber(row?.total);
