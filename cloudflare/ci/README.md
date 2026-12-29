@@ -1,7 +1,7 @@
 # CI/CD Cloudflare — pzz-link (cf 1.4.0 + Workers Builds)
 
 
-**État au 2026-12-29 : le Worker de production `pzz-link` est déployé sur `pzz-link.bc1pzzfnxl.com` ; les workflows de ce dossier restent des modèles à copier dans `.github/workflows/` si la CI Cloudflare doit être activée.**
+**État au 2026-12-29 : le Worker de production `pzz-link` est déployé sur `pzz-link.bc1pzzfnxl.com`. Workers Builds est connecté au dépôt GitHub (`main`, root `/cloudflare`, paths `cloudflare/**` et `public/**`) et déploie automatiquement à chaque push. Les workflows de ce dossier restent des modèles de secours/validation, non copiés dans `.github/workflows/` pour éviter un double déploiement.**
 Périmètre de ce dossier : CI/CD, secrets, migrations D1 séparées, previews,
 Custom Domains, transition DuckDNS et rollback. **Staging uniquement : la
 preview `staging` est déployée sur `workers.dev` avec D1 `pzz-link-preview`,

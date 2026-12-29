@@ -125,6 +125,7 @@ The repository also contains the production Cloudflare Workers deployment under 
 - `cloudflare/web/` contains the D1-backed SSR viewer, edge cache, R2 image service and server-backed live search fallback (`/search?q=…&partial=1`) used when the optional inline snapshot is off.
 - `cloudflare/mcp/` contains the stateless Streamable HTTP MCP handler and D1 tool implementations.
 - `cloudflare/docs/` documents the D1 schema/migrations, MCP contract, web/R2 design and CI/DNS setup; `cloudflare/cloudflare.config.ts` declares the production bindings and custom domain `pzz-link.bc1pzzfnxl.com`.
+- Production uses Cloudflare Workers Builds connected to `main` for `cloudflare/**` and `public/**`: pushes run `./node_modules/.bin/cf deploy --no-provision` automatically, and pull requests can use `./node_modules/.bin/cf previews deploy` against the preview D1/R2 bindings.
 
 ```bash
 cd cloudflare
