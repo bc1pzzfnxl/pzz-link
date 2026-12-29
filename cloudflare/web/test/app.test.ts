@@ -76,9 +76,23 @@ describe("viewer pages", () => {
       );
       expect(html).not.toMatch(/<div class="sidebar-foot">[\s\S]*mcp-add-btn/);
       expect(html).toContain('<dialog id="mcp-dialog"');
-      expect(html).toContain("public read-only pzz-link MCP endpoint");
+      expect(html).toContain("Paste the setup prompt into your agent");
       expect(html).toContain("http://localhost/mcp");
-      expect(html).toContain("data-mcp-copy");
+      expect(html).toContain('data-mcp-tab="agent"');
+      expect(html).toContain('data-mcp-tab="config"');
+      expect(html).toMatch(
+        /<button[^>]*class="mcp-tab is-active"[^>]*aria-selected="true"[^>]*data-mcp-tab="agent"/,
+      );
+      expect(html).toMatch(/<button[^>]*aria-selected="false"[^>]*data-mcp-tab="config"/);
+      expect(html).toContain("Set up and use the pzz-link MCP server.");
+      expect(html).toContain("Authentication: none (public read-only)");
+      expect(html).toContain("search_bookmarks");
+      expect(html).toMatch(
+        /id="mcp-panel-agent"[\s\S]*data-mcp-copy="agent"[\s\S]*Copy prompt/,
+      );
+      expect(html).toMatch(/id="mcp-panel-config"[^>]*hidden/);
+      expect(html).toContain('data-copy-target="mcp-config"');
+      expect(html).toContain("Copy config");
       expect(html).not.toContain("PZZ_LINK_MCP_TOKEN");
       expect(html).not.toContain("mcp-private");
 

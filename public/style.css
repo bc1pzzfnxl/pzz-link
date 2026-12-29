@@ -592,6 +592,42 @@ details[open] > .tag-summary::before {
   line-height: 1.5;
 }
 
+.mcp-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mcp-tab {
+  padding: 8px 10px;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-control);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 4px 4px 0 0;
+}
+
+.mcp-tab:hover {
+  color: var(--heading);
+  background: var(--hover);
+}
+
+.mcp-tab.is-active {
+  color: var(--heading);
+  border-bottom-color: var(--heading);
+}
+
+.mcp-panel[hidden] {
+  display: none;
+}
+
 .mcp-config {
   margin: 0;
   padding: 12px 14px;
@@ -604,6 +640,11 @@ details[open] > .tag-summary::before {
   font-size: var(--text-meta);
   line-height: 1.55;
   white-space: pre;
+}
+
+.mcp-prompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .mcp-dialog-actions {

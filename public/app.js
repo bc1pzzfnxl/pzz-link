@@ -224,9 +224,43 @@
   function initMcpDialog() {
     var dialog = document.getElementById("mcp-dialog");
     if (!dialog) return;
+    var tabs = Array.prototype.slice.call(dialog.querySelectorAll("[data-mcp-tab]"));
+    var panels = Array.prototype.slice.call(dialog.querySelectorAll("[data-mcp-panel]"));
+
+    function selectTab(name, focusTab) {
+      tabs.forEach(function (tab) {
+        var active = tab.getAttribute("data-mcp-tab") === name;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.setAttribute("tabindex", active ? "0" : "-1");
+        if (active && focusTab) tab.focus();
+      });
+      panels.forEach(function (panel) {
+        panel.hidden = panel.getAttribute("data-mcp-panel") !== name;
+      });
+    }
+
+    tabs.forEach(function (tab, index) {
+      tab.addEventListener("click", function () {
+        selectTab(tab.getAttribute("data-mcp-tab") || "agent", false);
+      });
+      tab.addEventListener("keydown", function (event) {
+        var next = null;
+        if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+        else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = tabs.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        var target = tabs[next];
+        if (target) selectTab(target.getAttribute("data-mcp-tab") || "agent", true);
+      });
+    });
+
     document.querySelectorAll("[data-mcp-open]").forEach(function (button) {
       button.addEventListener("click", function (event) {
         event.preventDefault();
+        selectTab("agent", false);
         if (typeof dialog.showModal === "function") {
           if (!dialog.open) dialog.showModal();
         } else {
@@ -237,17 +271,15 @@
     dialog.addEventListener("click", function (event) {
       if (event.target === dialog && typeof dialog.close === "function") dialog.close();
     });
-    var copyBtn = dialog.querySelector("[data-mcp-copy]");
+
     var status = dialog.querySelector("[data-mcp-copy-status]");
-    var config = dialog.querySelector("#mcp-config");
-    if (!copyBtn || !config) return;
-    var resetTimer = null;
-    function setStatus(text) {
-      if (status) status.textContent = text;
-      if (resetTimer) clearTimeout(resetTimer);
+    function setStatus(element, text) {
+      if (!element) return;
+      element.textContent = text;
+      if (element._pzzTimer) clearTimeout(element._pzzTimer);
       if (text) {
-        resetTimer = setTimeout(function () {
-          if (status) status.textContent = "";
+        element._pzzTimer = setTimeout(function () {
+          element.textContent = "";
         }, 2400);
       }
     }
@@ -267,20 +299,35 @@
       area.remove();
       return ok;
     }
-    copyBtn.addEventListener("click", function () {
-      var text = String(config.textContent || "").trim();
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        navigator.clipboard.writeText(text).then(
-          function () {
-            setStatus("Copied.");
-          },
-          function () {
-            setStatus(fallbackCopy(text) ? "Copied." : "Copy failed — select the text above.");
-          },
-        );
-      } else {
-        setStatus(fallbackCopy(text) ? "Copied." : "Copy failed — select the text above.");
-      }
+    dialog.querySelectorAll("[data-mcp-copy]").forEach(function (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        var targetId = copyBtn.getAttribute("data-copy-target") || "";
+        var source = document.getElementById(targetId);
+        var text = source ? String(source.textContent || "").trim() : "";
+        var panel = copyBtn.closest("[data-mcp-panel]");
+        var panelStatus = panel
+          ? panel.querySelector("[data-mcp-copy-status]")
+          : status;
+        if (!text) return;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(
+            function () {
+              setStatus(panelStatus, "Copied.");
+            },
+            function () {
+              setStatus(
+                panelStatus,
+                fallbackCopy(text) ? "Copied." : "Copy failed — select the text above.",
+              );
+            },
+          );
+        } else {
+          setStatus(
+            panelStatus,
+            fallbackCopy(text) ? "Copied." : "Copy failed — select the text above.",
+          );
+        }
+      });
     });
   }
 

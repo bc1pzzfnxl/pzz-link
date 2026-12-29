@@ -234,6 +234,17 @@ export function clientBootstrap(
 
 function McpDialog({ mcpUrl }: { mcpUrl: string }) {
   const config = JSON.stringify({ mcpServers: { pzz_link: { url: mcpUrl } } }, null, 2);
+  const agentPrompt = [
+    "Set up and use the pzz-link MCP server.",
+    "",
+    `Endpoint: ${mcpUrl}`,
+    "Transport: Streamable HTTP",
+    "Authentication: none (public read-only)",
+    "",
+    'If you can configure MCP servers, add it as "pzz_link" and use its read-only tools to search and browse my bookmarks: search_bookmarks, list_bookmarks, get_bookmark, list_tags, get_tag, collection_stats, find_duplicates, export_bookmarks.',
+    "",
+    "Do not attempt writes or request a private token: this endpoint is read-only.",
+  ].join("\n");
   return (
     <dialog id="mcp-dialog" class="mcp-dialog" aria-labelledby="mcp-dialog-title">
       <div class="mcp-dialog-head">
@@ -247,17 +258,80 @@ function McpDialog({ mcpUrl }: { mcpUrl: string }) {
         </form>
       </div>
       <p class="mcp-dialog-desc">
-        Connect an MCP client to the public read-only pzz-link MCP endpoint.
+        Paste the setup prompt into your agent, or copy the JSON config for an MCP client. The
+        endpoint is public and read-only.
       </p>
-      <pre class="mcp-config" id="mcp-config" tabIndex={0}>
-        <code>{config}</code>
-      </pre>
-      <div class="mcp-dialog-actions">
-        <button type="button" class="mcp-copy-btn" data-mcp-copy>
-          Copy config
+      <div class="mcp-tabs" role="tablist" aria-label="MCP setup options">
+        <button
+          type="button"
+          class="mcp-tab is-active"
+          id="mcp-tab-agent"
+          role="tab"
+          aria-selected="true"
+          aria-controls="mcp-panel-agent"
+          tabIndex={0}
+          data-mcp-tab="agent"
+        >
+          Setup to agent
         </button>
-        <span class="mcp-copy-status" role="status" aria-live="polite" data-mcp-copy-status />
+        <button
+          type="button"
+          class="mcp-tab"
+          id="mcp-tab-config"
+          role="tab"
+          aria-selected="false"
+          aria-controls="mcp-panel-config"
+          tabIndex={-1}
+          data-mcp-tab="config"
+        >
+          Config
+        </button>
       </div>
+      <section
+        class="mcp-panel"
+        id="mcp-panel-agent"
+        role="tabpanel"
+        aria-labelledby="mcp-tab-agent"
+        data-mcp-panel="agent"
+      >
+        <pre class="mcp-config mcp-prompt" id="mcp-agent-prompt" tabIndex={0}>
+          <code>{agentPrompt}</code>
+        </pre>
+        <div class="mcp-dialog-actions">
+          <button
+            type="button"
+            class="mcp-copy-btn"
+            data-mcp-copy="agent"
+            data-copy-target="mcp-agent-prompt"
+          >
+            Copy prompt
+          </button>
+          <span class="mcp-copy-status" role="status" aria-live="polite" data-mcp-copy-status />
+        </div>
+      </section>
+      <section
+        class="mcp-panel"
+        id="mcp-panel-config"
+        role="tabpanel"
+        aria-labelledby="mcp-tab-config"
+        data-mcp-panel="config"
+        hidden={true}
+      >
+        <pre class="mcp-config" id="mcp-config" tabIndex={0}>
+          <code>{config}</code>
+        </pre>
+        <div class="mcp-dialog-actions">
+          <button
+            type="button"
+            class="mcp-copy-btn"
+            data-mcp-copy="config"
+            data-copy-target="mcp-config"
+          >
+            Copy config
+          </button>
+          <span class="mcp-copy-status" role="status" aria-live="polite" data-mcp-copy-status />
+        </div>
+      </section>
     </dialog>
   );
 }
