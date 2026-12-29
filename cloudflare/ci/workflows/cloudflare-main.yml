@@ -1,0 +1,80 @@
+name: Cloudflare main
+
+# Validation sur main. Le déploiement de production est fait par Workers Builds
+# (décision : cf 1.4.0 + Workers Builds). Le déploiement GitHub Actions est un
+# fallback désactivé par défaut : positionner la variable de dépôt
+# CF_DEPLOY_VIA_ACTIONS=true ET déconnecter Workers Builds pour éviter un
+# double déploiement.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/**"
+      - "public/**"
+      - ".github/workflows/cloudflare-main.yml"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Déployer depuis GitHub Actions (exige CF_DEPLOY_VIA_ACTIONS=true)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-main
+  cancel-in-progress: false
+
+jobs:
+  build-and-maybe-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+
+      - name: Install cloudflare project dependencies
+        working-directory: cloudflare
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        working-directory: cloudflare
+        run: bun run typecheck
+
+      - name: Run cloudflare tests
+        working-directory: cloudflare
+        run: bun run test
+
+      - name: Validate cloudflare.config.ts and generate binding types
+        working-directory: cloudflare
+        run: ./node_modules/.bin/cf workers types
+
+      - name: Build (production mode, no credentials)
+        working-directory: cloudflare
+        run: ./node_modules/.bin/cf build
+
+      - name: Validate deploy (dry run, no credentials)
+        working-directory: cloudflare
+        run: ./node_modules/.bin/cf deploy --prebuilt --dry-run
+
+      - name: Deploy production (fallback, only when enabled)
+        if: vars.CF_DEPLOY_VIA_ACTIONS == 'true' && (github.event_name == 'push' || inputs.deploy == true)
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          ./node_modules/.bin/cf deploy --prebuilt --no-provision \
+            --message "github-actions ${GITHUB_SHA}" \
+            --tag "sha-${GITHUB_SHA::7}"

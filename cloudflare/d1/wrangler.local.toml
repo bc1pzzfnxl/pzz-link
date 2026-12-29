@@ -1,0 +1,18 @@
+# Local-only Wrangler config for validating the D1 schema, seed import and
+# batch port. No routes, no remote database IDs, no deploy settings.
+# Usage: wrangler d1 migrations apply pzz-link-local --local --config wrangler.local.toml
+name = "pzz-link-d1-local"
+main = "tests/integration-worker.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pzz-link-local"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[d1_databases]]
+binding = "PROBE"
+database_name = "pzz-link-probe-local"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "migrations"

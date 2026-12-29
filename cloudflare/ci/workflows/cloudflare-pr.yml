@@ -1,0 +1,61 @@
+name: Cloudflare PR
+
+# Validation PR sans secret Cloudflare : fonctionne aussi pour les forks.
+# Les previews sont créées par Workers Builds (voir cloudflare/ci/README.md).
+# Ce workflow est un modèle : le copier dans .github/workflows/ quand le projet
+# cloudflare/ est prêt (cloudflare/package.json + bun.lock + cloudflare.config.ts).
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/**"
+      - "public/**"
+      - ".github/workflows/cloudflare-pr.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+
+      - name: Install cloudflare project dependencies
+        working-directory: cloudflare
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        working-directory: cloudflare
+        run: bun run typecheck
+
+      - name: Run cloudflare tests
+        working-directory: cloudflare
+        run: bun run test
+
+      - name: Validate cloudflare.config.ts and generate binding types
+        working-directory: cloudflare
+        run: ./node_modules/.bin/cf workers types
+
+      - name: Build (production mode, no credentials)
+        working-directory: cloudflare
+        run: ./node_modules/.bin/cf build
+
+      - name: Validate deploy (dry run, no credentials)
+        working-directory: cloudflare
+        run: ./node_modules/.bin/cf deploy --prebuilt --dry-run

@@ -1,0 +1,5 @@
+# Local D1 tooling artifacts — never commit real bookmark data, seeds or dumps.
+.artifacts/
+.wrangler/
+node_modules/
+*.sql.tmp

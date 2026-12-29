@@ -1,0 +1,34 @@
+{
+  "name": "pzz-link-cloudflare",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "pzz-link Worker (viewer + MCP public/privé) — Cloudflare Workers Free plan",
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "types": "./node_modules/.bin/cf workers types",
+    "build": "./node_modules/.bin/cf build",
+    "deploy:dry-run": "./node_modules/.bin/cf deploy --prebuilt --dry-run",
+    "deploy": "./node_modules/.bin/cf deploy --no-provision",
+    "preview": "./node_modules/.bin/cf previews deploy",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "bun run types && bun run build && bun run deploy:dry-run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "fflate": "^0.8.4",
+    "hono": "^5.0.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "bun-types": "^1.5.0",
+    "cf": "1.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

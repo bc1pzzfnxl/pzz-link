@@ -28,9 +28,9 @@ See [docs/agent-triage.md](docs/agent-triage.md) for the full agent workflow: sy
 
 ## Features
 
-- **View-only web app** — server-rendered HTML, compact full-width list with bookmark thumbnails, detail pages, search and progressive infinite scroll (`Load more` fallback without JS). Search updates live on every keystroke and category switches happen without a page reload; both are progressively enhanced from an inert collection snapshot, with the same SSR URLs and history behaviour. No mutation endpoints exist; every non-GET method answers `405`.
+- **View-only web app** — server-rendered HTML, compact full-width list with bookmark thumbnails, detail pages, search and progressive infinite scroll (`Load more` fallback without JS). Search updates live on every keystroke: the Bun viewer uses an inert collection snapshot, while the Cloudflare Workers deployment falls back to debounced `/search?q=…&partial=1` requests when the snapshot is disabled. Either way URLs/history match the SSR pages. No mutation endpoints exist; every non-GET method answers `405`.
 - **Bookmark thumbnails** — the list shows each bookmark's image (up to 88×56 px) with a dashed placeholder when a fetch fails; detail pages show a 16:9 preview. Image URLs are versioned by `updated_at` so updates through MCP appear immediately instead of waiting out the browser cache.
-- **Always-on category sidebar** — full tag tree with collapsible folders (`<details>`), generated categorical color dots (OKLCH root hues evenly spaced around the wheel, subfolder variants in their parent sector, measured 3:1+ light/dark contrast via `/tags.css`), pinned roots first, distinct bookmark counts per subtree, remembered open/closed state, mobile drawer.
+- **Always-on category sidebar** — full tag tree with collapsible folders (`<details>`), generated categorical color dots (OKLCH root hues evenly spaced around the wheel, subfolder variants in their parent sector, measured 3:1+ light/dark contrast via `/tags.css`), pinned roots first, distinct bookmark counts per subtree, remembered open/closed state, mobile drawer. In the Workers deployment a small `Add MCP` button opens a dialog with the copyable public read-only MCP configuration (never the private token).
 - **Readable type system** — Geist Serif display titles, Geist Sans body at 16px with capped measures, Geist Mono for dates, domains, counts and labels, Geist Pixel only for the wordmark; all four variable fonts self-hosted as woff2.
 - **pzz-link MCP, two surfaces** — Streamable HTTP with stateful sessions and SSE responses. The **private** endpoint exposes all 18 tools, requires `PZZ_LINK_MCP_TOKEN`, and gates writes behind `PZZ_LINK_MCP_ENABLE_WRITE`; it is compatible with the historical `faved-mcp` client contract (same input schemas, `{ok, data}` envelope and most tool names; the status tool is `pzz_link_status`). The optional **public** endpoint requires no token, exposes 9 read-only data tools, uses a `query_only` SQLite connection, and never exposes write tools or `fetch_url_metadata`. Writes go straight to SQLite in transactions.
 - **Keeps your library** — opens an existing `faved.db` in place and reuses the `img/<item_id>/<md5(url)>.<ext>` image cache. No migration, no export/import step.
@@ -116,6 +116,23 @@ docker compose run --rm pzz-link bun run db:init
 ```
 
 Publish the viewer port publicly (through your reverse proxy for TLS). For the **private** MCP, keep `8090` on an internal Docker network and proxy a dedicated TLS hostname to `pzz-link:8090/mcp`; the server enforces the bearer token, but TLS terminates at the proxy. To expose the optional **public** read-only MCP, set `PZZ_LINK_MCP_PUBLIC_ENABLED=true` and proxy a separate hostname to `pzz-link:8091/mcp` (no token is required by design; it has no write tools and no outbound fetch tool). To let an existing reverse proxy container reach these ports, attach both containers to a shared Docker network.
+
+## Cloudflare Workers deployment
+
+The repository also contains the production Cloudflare Workers deployment under [`cloudflare/`](cloudflare/): one Worker (`pzz-link`) serves the read-only viewer, the public read-only MCP at `/mcp` (9 tools, no token) and the private MCP at `/mcp-private` (18 tools, bearer secret, write gate) over D1 and a private R2 bucket. Static viewer assets come from `public/` via Workers Assets.
+
+- `cloudflare/src/index.ts` routes `/healthz`, `/mcp*` and the viewer.
+- `cloudflare/web/` contains the D1-backed SSR viewer, edge cache, R2 image service and server-backed live search fallback (`/search?q=…&partial=1`) used when the optional inline snapshot is off.
+- `cloudflare/mcp/` contains the stateless Streamable HTTP MCP handler and D1 tool implementations.
+- `cloudflare/docs/` documents the D1 schema/migrations, MCP contract, web/R2 design and CI/DNS setup; `cloudflare/cloudflare.config.ts` declares the production bindings and custom domain `pzz-link.bc1pzzfnxl.com`.
+
+```bash
+cd cloudflare
+bun install --frozen-lockfile
+bun run typecheck
+bun run test
+bun run build
+```
 
 ## Configuration
 

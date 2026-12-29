@@ -1,0 +1,16 @@
+{
+  "name": "pzz-link-web-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Workers viewer + R2 image service for pzz-link (Free plan only)",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "bunx wrangler@4 dev --config ../legacy/web.wrangler.toml",
+    "deploy:dry-run": "bunx wrangler@4 deploy --dry-run --outdir dist --config ../legacy/web.wrangler.toml"
+  },
+  "dependencies": {
+    "hono": "^5.0.5"
+  }
+}

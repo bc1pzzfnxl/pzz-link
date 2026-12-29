@@ -1,0 +1,40 @@
+# ARCHIVED legacy standalone config (not used by the single `pzz-link` Worker).
+# Kept for reference / emergency rollback only. The active deployment uses
+# `cloudflare/cloudflare.config.ts` + `cloudflare/src/index.ts` (cf 1.4.0).
+# Renamed from `cloudflare/mcp/wrangler.toml` so cf/Workers Builds never
+# prefers Wrangler over cloudflare.config.ts.
+#
+# pzz-link MCP worker — Cloudflare Workers Free plan only.
+#
+# Scope: public /mcp (9 read-only tools) and private /mcp-private (18 tools,
+# bearer secret, write gate). The viewer Worker and the D1 schema live in their
+# own folders. No routes/DNS are declared here: the DNS/CI track attaches
+# path routes (/mcp, /mcp-private) to this Worker. Nothing here is deployed by
+# this scaffold.
+#
+# Secrets are never written in this file:
+#   wrangler secret put MCP_PRIVATE_TOKEN
+#   wrangler secret put MCP_PRIVATE_TOKEN_PREVIOUS   # optional rotation window
+
+name = "pzz-link-mcp"
+main = "../mcp/worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+# Write gate is off until an operator explicitly enables it.
+MCP_WRITE_ENABLED = "false"
+MCP_VERSION = "1.4.0"
+# "json" (default) or "sse" for legacy raw scripts that parse data: lines.
+MCP_RESPONSE_MODE = "json"
+# MCP_PUBLIC_ENABLED = "true"
+# MCP_SITE_URL = "https://pzz.example"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pzz-link"
+# Placeholder: fill with the D1 track's database_id (never a secret).
+database_id = "00000000-0000-0000-0000-000000000000"

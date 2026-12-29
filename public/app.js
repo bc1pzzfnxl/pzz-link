@@ -221,10 +221,210 @@
     }
   }
 
+  function initMcpDialog() {
+    var dialog = document.getElementById("mcp-dialog");
+    if (!dialog) return;
+    document.querySelectorAll("[data-mcp-open]").forEach(function (button) {
+      button.addEventListener("click", function (event) {
+        event.preventDefault();
+        if (typeof dialog.showModal === "function") {
+          if (!dialog.open) dialog.showModal();
+        } else {
+          dialog.setAttribute("open", "");
+        }
+      });
+    });
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog && typeof dialog.close === "function") dialog.close();
+    });
+    var copyBtn = dialog.querySelector("[data-mcp-copy]");
+    var status = dialog.querySelector("[data-mcp-copy-status]");
+    var config = dialog.querySelector("#mcp-config");
+    if (!copyBtn || !config) return;
+    var resetTimer = null;
+    function setStatus(text) {
+      if (status) status.textContent = text;
+      if (resetTimer) clearTimeout(resetTimer);
+      if (text) {
+        resetTimer = setTimeout(function () {
+          if (status) status.textContent = "";
+        }, 2400);
+      }
+    }
+    function fallbackCopy(text) {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.className = "visually-hidden";
+      area.setAttribute("readonly", "");
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (error) {
+        ok = false;
+      }
+      area.remove();
+      return ok;
+    }
+    copyBtn.addEventListener("click", function () {
+      var text = String(config.textContent || "").trim();
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(
+          function () {
+            setStatus("Copied.");
+          },
+          function () {
+            setStatus(fallbackCopy(text) ? "Copied." : "Copy failed — select the text above.");
+          },
+        );
+      } else {
+        setStatus(fallbackCopy(text) ? "Copied." : "Copy failed — select the text above.");
+      }
+    });
+  }
+
+  function initServerSearch() {
+    var DEBOUNCE_MS = 120;
+    var timer = null;
+    var controller = null;
+    var seq = 0;
+    var latestQuery = null;
+
+    function clearAfterHead(head) {
+      var sibling = head.nextElementSibling;
+      while (sibling) {
+        var next = sibling.nextElementSibling;
+        sibling.remove();
+        sibling = next;
+      }
+    }
+
+    function updateHead(query, meta) {
+      var main = document.getElementById("main");
+      var head = main ? main.querySelector(".page-head") : null;
+      if (!head) return null;
+      var title = head.querySelector(".page-title");
+      if (title) title.textContent = "Search";
+      var metaEl = head.querySelector(".page-meta");
+      if (metaEl) metaEl.textContent = meta;
+      var description = head.querySelector(".page-desc");
+      if (description) description.remove();
+      var brand = document.querySelector(".brand");
+      var name = brand ? String(brand.textContent || "").trim() : "";
+      document.title = "Search" + (name ? " · " + name : "");
+      return { main: main, head: head };
+    }
+
+    function loadMoreHtml(payload) {
+      if (!payload || typeof payload.next !== "string" || !payload.next) return "";
+      var remaining = Number(payload.remaining);
+      var label = remaining > 0 ? " (" + remaining + " more)" : "";
+      return (
+        '<div class="load-more" data-load-more><a class="load-more-btn" href="' +
+        escapeHtml(payload.next) +
+        '" rel="next" data-load-more-link>Load more' +
+        escapeHtml(label) +
+        '</a><p class="load-more-status" role="status" aria-live="polite" data-load-more-status></p></div>'
+      );
+    }
+
+    function renderEmpty() {
+      var parts = updateHead("", "Type a keyword to search titles, descriptions, notes and URLs.");
+      if (!parts) return;
+      clearAfterHead(parts.head);
+      parts.main.insertAdjacentHTML("beforeend", '<p class="empty">No search yet.</p>');
+    }
+
+    function applyResult(query, payload) {
+      var parts = updateHead(query, String(payload.meta || ""));
+      if (!parts) {
+        window.location.href = searchHref(query);
+        return;
+      }
+      clearAfterHead(parts.head);
+      parts.main.insertAdjacentHTML(
+        "beforeend",
+        String(payload.html || "") + loadMoreHtml(payload),
+      );
+      watchImages(parts.main);
+    }
+
+    function fetchQuery(query, requestId) {
+      var main = document.getElementById("main");
+      if (!main) {
+        window.location.href = searchHref(query);
+        return;
+      }
+      main.setAttribute("aria-busy", "true");
+      controller = typeof AbortController === "function" ? new AbortController() : null;
+      var params = new URLSearchParams({ q: query, partial: "1" });
+      fetch("/search?" + params.toString(), {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+        signal: controller ? controller.signal : undefined,
+      })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (payload) {
+          if (requestId !== seq || query !== latestQuery) return;
+          controller = null;
+          main.removeAttribute("aria-busy");
+          applyResult(query, payload || {});
+        })
+        .catch(function (error) {
+          if (error && error.name === "AbortError") return;
+          if (requestId !== seq || query !== latestQuery) return;
+          controller = null;
+          main.removeAttribute("aria-busy");
+          var head = main.querySelector(".page-head");
+          var meta = head ? head.querySelector(".page-meta") : null;
+          if (meta) meta.textContent = "Search unavailable. Press Enter to retry.";
+        });
+    }
+
+    document.addEventListener("input", function (event) {
+      var target = event.target;
+      if (!target || target.id !== "q") return;
+      var query = String(target.value || "").trim();
+      latestQuery = query;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (controller) {
+        controller.abort();
+        controller = null;
+      }
+      seq += 1;
+      var main = document.getElementById("main");
+      if (main) main.removeAttribute("aria-busy");
+      var next = searchHref(query);
+      if (window.location.pathname + window.location.search !== next) {
+        window.history.replaceState({ pzz: true }, "", next);
+      }
+      if (!query) {
+        renderEmpty();
+        return;
+      }
+      var requestId = seq;
+      timer = setTimeout(function () {
+        timer = null;
+        fetchQuery(query, requestId);
+      }, DEBOUNCE_MS);
+    });
+  }
+
+  initMcpDialog();
+
   var model = readBootstrap();
   if (model) {
     initInstant();
     root.setAttribute("data-pzz-ready", "1");
+  } else {
+    initServerSearch();
   }
 
   function initInstant() {

@@ -1,0 +1,64 @@
+# ARCHIVED legacy standalone config (not used by the single `pzz-link` Worker).
+# Kept for reference / emergency rollback only. The active deployment uses
+# `cloudflare/cloudflare.config.ts` + `cloudflare/src/index.ts` (cf 1.4.0).
+# Renamed from `cloudflare/web/wrangler.toml` so cf/Workers Builds never
+# prefers Wrangler over cloudflare.config.ts.
+#
+# pzz-link viewer + image service — Cloudflare Workers Free plan only.
+#
+# Scope: public read-only SSR viewer and the R2-backed /img/:id endpoint.
+# The private/public MCP workers and the D1 schema live in their own folders
+# and are owned by the D1/MCP track; this worker only reads the `items`,
+# `tags` and `items_tags` tables.
+#
+# Nothing here is deployed by this scaffold. Replace the D1 placeholder with
+# the database id produced by the D1 track before a first deploy.
+
+name = "pzz-link-web"
+main = "../web/src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+# Static files (CSS, JS, fonts, favicon) are served by the Workers Assets
+# layer before the Worker runs: no Worker CPU, platform gzip/brotli, ETag.
+# `public/` has no index.html, so `/` and every dynamic route reach the Worker.
+[assets]
+directory = "../../public"
+binding = "ASSETS"
+not_found_handling = "none"
+html_handling = "none"
+
+[vars]
+SITE_NAME = "pzz-link"
+# Instant UI embeds the full collection snapshot in every page. It is disabled
+# by default on Workers Free: 10 ms CPU and the D1 rows-read budget.
+INSTANT_UI = "off"
+INSTANT_UI_MAX_ITEMS = "300"
+# No outbound image fetch by default. `/img/:id` serves only what is already
+# in the private R2 bucket (populated by the import tool / MCP write track).
+IMAGE_FETCH = "off"
+IMAGE_MAX_BYTES = "8388608"
+IMAGE_TIMEOUT_MS = "10000"
+PAGE_CACHE_TTL = "300"
+SIDEBAR_CACHE_TTL = "300"
+IMAGE_CACHE_TTL = "86400"
+SEARCH_MAX_QUERY = "100"
+MAX_PAGE = "2000"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pzz-link"
+# Placeholder: fill with the D1 track's database_id (never a secret).
+database_id = "00000000-0000-0000-0000-000000000000"
+# migrations_dir is intentionally not set: schema/index migrations are owned
+# by the D1 track (its 0002_indexes.sql already provides idx_items_tags_tag_item
+# and idx_tags_parent; see cloudflare/docs/web-r2.md).
+
+# Private bucket: no r2.dev public access and no public custom domain.
+# The only read path is the IMAGES binding in this Worker.
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "pzz-link-images"
